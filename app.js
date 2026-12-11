@@ -1,12 +1,16 @@
 const learnTab = document.querySelector("#learn-tab");
 const quizTab = document.querySelector("#quiz-tab");
+const strengtheningTab = document.querySelector("#strengthening-tab");
 const spellingTab = document.querySelector("#spelling-tab");
 const learnPanel = document.querySelector("#learn-panel");
 const quizPanel = document.querySelector("#quiz-panel");
+const strengtheningPanel = document.querySelector("#strengthening-panel");
 const spellingPanel = document.querySelector("#spelling-panel");
 const loadingMessage = document.querySelector("#loading-message");
 const spellingStorageKey = "grade1VocabularySpellingProgress";
+const mistakeStorageKey = "grade1VocabularyMistakes";
 const spellingProgressVersion = 2;
+const mistakeProgressVersion = 1;
 const spellingWordsPerStage = 4;
 const startingHeroHp = 3;
 const spellingStages = [
@@ -39,12 +43,24 @@ let correctCount = 0;
 let streakCount = 0;
 let questionAnswered = false;
 let spellingState = loadSpellingState();
+let mistakeStorageAvailable = true;
+let mistakeRecords = loadMistakeRecords();
+let mistakeSequence = 0;
 let activeSpellWord = null;
 let activeSpellStage = -1;
 let letterTiles = [];
 let selectedTileIds = [];
 let spellingFeedbackText = "";
 let spellingFeedbackKind = "";
+let strengtheningRound = [];
+let strengtheningIndex = 0;
+let strengtheningTiles = [];
+let strengtheningSelectedIds = [];
+let strengtheningActive = false;
+let strengtheningAnswered = false;
+let strengtheningRoundCompleted = false;
+let strengtheningFeedbackText = "";
+let strengtheningFeedbackKind = "";
 
 function makeFreshSpellingState() {
   return {
@@ -52,6 +68,7 @@ function makeFreshSpellingState() {
     unlockedStage: 0,
     selectedStage: 0,
     completedWords: spellingStages.map(() => []),
+    wrongWords: spellingStages.map(() => []),
     prizes: [],
     heroHp: spellingStages.map(() => startingHeroHp)
   };
@@ -76,6 +93,11 @@ function loadSpellingState() {
       const savedWords = Array.isArray(saved.completedWords?.[index]) ? saved.completedWords[index] : [];
       return [...new Set(savedWords.filter((word) => stage.words.includes(word)))];
     });
+    // v2 progress stays valid; this field is added when older saves are next written.
+    freshState.wrongWords = spellingStages.map((stage, index) => {
+      const savedWords = Array.isArray(saved.wrongWords?.[index]) ? saved.wrongWords[index] : [];
+      return savedWords.filter((word) => stage.words.includes(word));
+    });
     freshState.unlockedStage = Math.max(0, Math.min(spellingStages.length - 1, Number(saved.unlockedStage) || 0));
     freshState.selectedStage = Math.max(0, Math.min(freshState.unlockedStage, Number(saved.selectedStage) || 0));
     freshState.prizes = spellingStages
@@ -91,6 +113,209 @@ function loadSpellingState() {
   return freshState;
 }
 
+function loadMistakeRecords() {
+  try {
+    const savedText = window.localStorage.getItem(mistakeStorageKey);
+    if (!savedText) return {};
+    const saved = JSON.parse(savedText);
+    if (!saved || saved.version !== mistakeProgressVersion || !saved.words || typeof saved.words !== "object") return {};
+    return saved.words;
+  } catch {
+    mistakeStorageAvailable = false;
+    return {};
+  }
+}
+
+function saveMistakeRecords() {
+  try {
+    window.localStorage.setItem(mistakeStorageKey, JSON.stringify({
+      version: mistakeProgressVersion,
+      words: mistakeRecords
+    }));
+    mistakeStorageAvailable = true;
+  } catch {
+    mistakeStorageAvailable = false;
+  }
+}
+
+function recordMistake(word) {
+  if (!word) return;
+  const previous = mistakeRecords[word] || {};
+  mistakeSequence = Math.max(mistakeSequence + 1, (Number(previous.sequence) || 0) + 1);
+  mistakeRecords[word] = {
+    count: (Number.isInteger(previous.count) && previous.count > 0 ? previous.count : 0) + 1,
+    lastWrongAt: Date.now(),
+    sequence: mistakeSequence
+  };
+  saveMistakeRecords();
+  renderMistakeReview();
+}
+
+function getMistakeList() {
+  return Object.entries(mistakeRecords)
+    .map(([word, record]) => ({ word, ...record }))
+    .filter((record) => words.some((item) => item.word === record.word)
+      && Number.isInteger(record.count) && record.count > 0)
+    .sort((a, b) => b.count - a.count
+      || b.lastWrongAt - a.lastWrongAt
+      || b.sequence - a.sequence
+      || a.word.localeCompare(b.word))
+    .slice(0, 10);
+}
+
+function renderMistakeReview() {
+  const list = document.querySelector("#mistake-list");
+  if (!list) return;
+  list.replaceChildren();
+  const mistakes = getMistakeList();
+  mistakes.forEach((mistake) => {
+    const vocab = words.find((item) => item.word === mistake.word);
+    const item = document.createElement("li");
+    item.className = "mistake-item";
+    const emoji = document.createElement("span");
+    emoji.className = "mistake-emoji";
+    emoji.setAttribute("aria-hidden", "true");
+    emoji.textContent = vocab.emoji;
+    const english = document.createElement("strong");
+    english.className = "mistake-word";
+    english.textContent = vocab.word;
+    const meaning = document.createElement("span");
+    meaning.className = "mistake-meaning";
+    meaning.textContent = vocab.meaning;
+    const count = document.createElement("span");
+    count.className = "mistake-count";
+    count.textContent = `答錯 ${mistake.count} 次`;
+    item.append(emoji, english, meaning, count);
+    list.append(item);
+  });
+  document.querySelector("#empty-mistakes").hidden = mistakes.length > 0;
+  document.querySelector("#mistake-storage-note").hidden = mistakeStorageAvailable;
+  document.querySelector("#start-strengthening").disabled = mistakes.length === 0;
+}
+
+function createTilesForWord(word, previousLetters = "") {
+  const targetLetters = getSpellingLetters(word);
+  const trapLetters = shuffleLetters(
+    [..."abcdefghijklmnopqrstuvwxyz"].filter((letter) => !targetLetters.includes(letter))
+  ).slice(0, 2 + Math.floor(Math.random() * 2));
+  let shuffledLetters = shuffleLetters([...targetLetters, ...trapLetters]);
+  if (shuffledLetters.join("") === previousLetters && shuffledLetters.length > 1) {
+    shuffledLetters = [...shuffledLetters.slice(1), shuffledLetters[0]];
+  }
+  return shuffledLetters.map((letter, id) => ({ id, letter }));
+}
+
+function startStrengtheningRound() {
+  strengtheningRound = getMistakeList()
+    .map((mistake) => words.find((item) => item.word === mistake.word))
+    .filter(Boolean);
+  if (!strengtheningRound.length) {
+    strengtheningActive = false;
+    strengtheningRoundCompleted = true;
+    renderStrengthening();
+    return;
+  }
+  strengtheningIndex = 0;
+  strengtheningActive = true;
+  strengtheningRoundCompleted = false;
+  strengtheningFeedbackText = "";
+  strengtheningFeedbackKind = "";
+  prepareStrengtheningQuestion();
+  renderStrengthening();
+}
+
+function prepareStrengtheningQuestion() {
+  const word = strengtheningRound[strengtheningIndex];
+  if (!word) {
+    strengtheningTiles = [];
+    strengtheningSelectedIds = [];
+    return;
+  }
+  const previous = strengtheningTiles.map((tile) => tile.letter).join("");
+  strengtheningTiles = createTilesForWord(word.word, previous);
+  strengtheningSelectedIds = [];
+  strengtheningAnswered = false;
+}
+
+function renderStrengthening() {
+  const list = document.querySelector("#mistake-list");
+  const empty = document.querySelector("#empty-mistakes");
+  const question = document.querySelector("#strengthening-question");
+  const result = document.querySelector("#strengthening-result");
+  const start = document.querySelector("#start-strengthening");
+  const clearButton = document.querySelector("#clear-mistakes");
+
+  if (strengtheningActive) {
+    list.replaceChildren();
+    list.hidden = true;
+    empty.hidden = true;
+    result.hidden = true;
+    start.hidden = true;
+    clearButton.hidden = true;
+    question.hidden = false;
+    const current = strengtheningRound[strengtheningIndex];
+    document.querySelector("#strengthening-progress").textContent =
+      `第 ${strengtheningIndex + 1} 題 / 共 ${strengtheningRound.length} 題`;
+    document.querySelector("#strengthening-emoji").textContent = current.emoji;
+    document.querySelector("#strengthening-meaning").textContent = current.meaning;
+
+    const answer = document.querySelector("#strengthening-answer");
+    answer.replaceChildren();
+    const spaceIndex = current.word.indexOf(" ");
+    const answerSpaceIndex = spaceIndex < 0
+      ? -1
+      : getSpellingLetters(current.word.slice(0, spaceIndex)).length;
+    strengtheningSelectedIds.forEach((id, index) => {
+      const tile = strengtheningTiles.find((item) => item.id === id);
+      if (!tile) return;
+      const letter = document.createElement("span");
+      letter.className = "answer-letter";
+      letter.textContent = tile.letter;
+      answer.append(letter);
+      if (answerSpaceIndex > 0 && index + 1 === answerSpaceIndex) {
+        const separator = document.createElement("span");
+        separator.className = "answer-space";
+        separator.textContent = " ";
+        separator.setAttribute("aria-hidden", "true");
+        answer.append(separator);
+      }
+    });
+
+    const tiles = document.querySelector("#strengthening-tiles");
+    tiles.replaceChildren();
+    strengtheningTiles.forEach((tile) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "letter-tile";
+      button.dataset.tileId = String(tile.id);
+      button.textContent = tile.letter;
+      button.setAttribute("aria-label", `選擇字母 ${tile.letter}`);
+      button.disabled = strengtheningAnswered || strengtheningSelectedIds.includes(tile.id);
+      button.addEventListener("click", () => selectStrengtheningTile(tile.id));
+      tiles.append(button);
+    });
+    document.querySelector("#clear-strengthening-answer").disabled =
+      strengtheningAnswered || strengtheningSelectedIds.length === 0;
+    document.querySelector("#next-strengthening-question").hidden = !strengtheningAnswered;
+    document.querySelector("#strengthening-feedback").textContent = strengtheningFeedbackText;
+    document.querySelector("#strengthening-feedback").className = `strengthening-feedback ${strengtheningFeedbackKind}`;
+    return;
+  }
+
+  list.hidden = false;
+  question.hidden = true;
+  start.hidden = false;
+  clearButton.hidden = false;
+  start.textContent = strengtheningRoundCompleted ? "再練一輪" : "開始加強練習";
+  renderMistakeReview();
+  result.hidden = !strengtheningRoundCompleted;
+  if (strengtheningRoundCompleted) {
+    result.textContent = getMistakeList().length
+      ? "做得很好！再練一輪，把錯題慢慢練到 0！"
+      : "太棒了！錯題都練好了！繼續保持！🎉";
+  }
+}
+
 function saveSpellingState() {
   try {
     spellingState.version = spellingProgressVersion;
@@ -102,16 +327,17 @@ function saveSpellingState() {
 }
 
 function showMode(mode) {
-  const activeTab = { learn: learnTab, quiz: quizTab, spelling: spellingTab }[mode];
-  const activePanel = { learn: learnPanel, quiz: quizPanel, spelling: spellingPanel }[mode];
-  [learnTab, quizTab, spellingTab].forEach((tab) => {
+  const activeTab = { learn: learnTab, quiz: quizTab, strengthening: strengtheningTab, spelling: spellingTab }[mode];
+  const activePanel = { learn: learnPanel, quiz: quizPanel, strengthening: strengtheningPanel, spelling: spellingPanel }[mode];
+  [learnTab, quizTab, strengtheningTab, spellingTab].forEach((tab) => {
     const selected = tab === activeTab;
     tab.classList.toggle("is-active", selected);
     tab.setAttribute("aria-selected", String(selected));
     tab.tabIndex = selected ? 0 : -1;
   });
-  [learnPanel, quizPanel, spellingPanel].forEach((panel) => { panel.hidden = panel !== activePanel; });
+  [learnPanel, quizPanel, strengtheningPanel, spellingPanel].forEach((panel) => { panel.hidden = panel !== activePanel; });
   if (mode === "quiz" && !currentQuestion) makeQuestion();
+  if (mode === "strengthening") renderStrengthening();
   if (mode === "spelling") renderSpelling();
 }
 
@@ -153,20 +379,15 @@ function makeSpellingTiles() {
     return;
   }
   const previousLetters = letterTiles.map((tile) => tile.letter).join("");
-  const targetLetters = getSpellingLetters(activeSpellWord.word);
-  const trapLetters = shuffleLetters(
-    [..."abcdefghijklmnopqrstuvwxyz"].filter((letter) => !targetLetters.includes(letter))
-  ).slice(0, 2 + Math.floor(Math.random() * 2));
-  let shuffledLetters = shuffleLetters([...targetLetters, ...trapLetters]);
-  if (shuffledLetters.join("") === previousLetters && shuffledLetters.length > 1) {
-    shuffledLetters = [...shuffledLetters.slice(1), shuffledLetters[0]];
-  }
-  letterTiles = shuffledLetters.map((letter, id) => ({ id, letter }));
+  letterTiles = createTilesForWord(activeSpellWord.word, previousLetters);
   selectedTileIds = [];
 }
 
 function renderSpelling() {
   if (!words.length) return;
+  document.querySelector(".spelling-title").textContent = "拼字闖關";
+  document.querySelector(".monster-card").hidden = false;
+  document.querySelector("#stage-map").hidden = false;
   if (activeSpellStage !== spellingState.selectedStage) prepareSpellingWord();
   const stageIndex = spellingState.selectedStage;
   const stage = spellingStages[stageIndex];
@@ -183,6 +404,8 @@ function renderSpelling() {
   document.querySelector("#monster-emoji").textContent = stageDone ? "✨" : stage.monster;
   document.querySelector("#victory-message").hidden = !stageDone;
   document.querySelector("#failure-message").hidden = !challengeFailed;
+  renderFailureAnswers(challengeFailed, spellingState.wrongWords[stageIndex]);
+  document.querySelector("#stage-map").hidden = challengeFailed;
   const monsterCard = document.querySelector(".monster-card");
   monsterCard.classList.toggle("is-victory", stageDone);
   if (!stageDone) monsterCard.classList.remove("is-celebrating");
@@ -255,6 +478,25 @@ function renderSpelling() {
   document.querySelector("#spelling-feedback").className = `spelling-feedback ${spellingFeedbackKind}`;
   renderStageMap();
   renderPrizeShelf();
+}
+
+function renderFailureAnswers(challengeFailed, wrongWords) {
+  const answers = document.querySelector("#failure-answers");
+  answers.replaceChildren();
+  answers.hidden = !challengeFailed;
+  if (!challengeFailed) return;
+  const heading = document.createElement("p");
+  heading.textContent = "這次答錯的單字答案：";
+  const list = document.createElement("ul");
+  const fatalWord = wrongWords.at(-1);
+  [...new Set([fatalWord, ...wrongWords])].forEach((word, index) => {
+    const vocab = words.find((item) => item.word === word);
+    if (!vocab) return;
+    const answer = document.createElement("li");
+    answer.textContent = `${vocab.emoji} ${vocab.word} — ${vocab.meaning}${index === 0 ? "（最後答錯）" : ""}`;
+    list.append(answer);
+  });
+  answers.append(heading, list);
 }
 
 function renderStageMap() {
@@ -330,7 +572,6 @@ function checkSpelling() {
     const stageIndex = spellingState.selectedStage;
     const stage = spellingStages[stageIndex];
     spellingState.completedWords[stageIndex].push(activeWord.word);
-    selectedTileIds = letterTiles.map((tile) => tile.id);
     spellingFeedbackText = "答對了！怪獸少一格血！🎉";
     spellingFeedbackKind = "good";
     if (stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word))) {
@@ -342,7 +583,9 @@ function checkSpelling() {
     renderSpelling();
     playBattleAnimation(stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word)));
   } else {
+    recordMistake(activeWord.word);
     const stageIndex = spellingState.selectedStage;
+    spellingState.wrongWords[stageIndex].push(activeWord.word);
     spellingState.heroHp[stageIndex] = Math.max(0, spellingState.heroHp[stageIndex] - 1);
     makeSpellingTiles();
     spellingFeedbackText = spellingState.heroHp[stageIndex] === 0
@@ -380,6 +623,76 @@ function clearSpelling() {
   selectedTileIds = [];
   renderSpelling();
   document.querySelector(".letter-tile:not(:disabled)")?.focus();
+}
+
+function selectStrengtheningTile(id) {
+  if (!strengtheningActive || strengtheningAnswered || strengtheningSelectedIds.includes(id)) return;
+  strengtheningSelectedIds.push(id);
+  renderStrengthening();
+  const word = strengtheningRound[strengtheningIndex];
+  if (strengtheningSelectedIds.length === getSpellingLetters(word.word).length) {
+    checkStrengtheningAnswer();
+    if (strengtheningAnswered) {
+      document.querySelector("#next-strengthening-question:not([hidden])")?.focus();
+    } else {
+      document.querySelector("#strengthening-tiles .letter-tile:not(:disabled)")?.focus();
+    }
+  } else {
+    document.querySelector("#strengthening-tiles .letter-tile:not(:disabled)")?.focus();
+  }
+}
+
+function checkStrengtheningAnswer() {
+  const word = strengtheningRound[strengtheningIndex];
+  const attempt = strengtheningSelectedIds
+    .map((id) => strengtheningTiles.find((tile) => tile.id === id)?.letter || "")
+    .join("");
+  if (attempt === word.word.replace(/\s/g, "")) {
+    strengtheningAnswered = true;
+    const record = mistakeRecords[word.word];
+    if (record && Number.isInteger(record.count)) {
+      record.count = Math.max(0, record.count - 1);
+      saveMistakeRecords();
+    }
+    strengtheningFeedbackText = "答對了！錯題次數少一次！🎉";
+    strengtheningFeedbackKind = "good";
+  } else {
+    recordMistake(word.word);
+    prepareStrengtheningQuestion();
+    strengtheningFeedbackText = "沒關係，再試一次這個單字！";
+    strengtheningFeedbackKind = "try-again";
+  }
+  if (strengtheningAnswered) {
+    document.querySelector("#next-strengthening-question").textContent =
+      strengtheningIndex + 1 < strengtheningRound.length ? "下一題 →" : "完成本輪";
+  }
+  renderStrengthening();
+}
+
+function clearStrengtheningAnswer() {
+  if (!strengtheningActive || strengtheningAnswered) return;
+  strengtheningSelectedIds = [];
+  renderStrengthening();
+  document.querySelector("#strengthening-tiles .letter-tile:not(:disabled)")?.focus();
+}
+
+function advanceStrengtheningRound() {
+  if (!strengtheningAnswered) return;
+  if (strengtheningIndex + 1 < strengtheningRound.length) {
+    strengtheningIndex += 1;
+    strengtheningFeedbackText = "";
+    strengtheningFeedbackKind = "";
+    prepareStrengtheningQuestion();
+    renderStrengthening();
+    document.querySelector("#strengthening-tiles .letter-tile:not(:disabled)")?.focus();
+    return;
+  }
+  strengtheningActive = false;
+  strengtheningRoundCompleted = true;
+  strengtheningTiles = [];
+  strengtheningSelectedIds = [];
+  renderStrengthening();
+  document.querySelector("#start-strengthening").focus();
 }
 
 function speakSpellingWord() {
@@ -461,6 +774,7 @@ function checkAnswer(button, choice) {
     feedback.textContent = "答對了！你好棒！🎉";
     feedback.classList.add("good");
   } else {
+    recordMistake(currentQuestion.word);
     streakCount = 0;
     button.classList.add("incorrect");
     feedback.textContent = `再記一次：${currentQuestion.word} 是「${currentQuestion.meaning}」。`;
@@ -484,9 +798,10 @@ function speakCurrentWord() {
 
 learnTab.addEventListener("click", () => showMode("learn"));
 quizTab.addEventListener("click", () => showMode("quiz"));
+strengtheningTab.addEventListener("click", () => showMode("strengthening"));
 spellingTab.addEventListener("click", () => showMode("spelling"));
 document.querySelector(".mode-tabs").addEventListener("keydown", (event) => {
-  const tabs = [learnTab, quizTab, spellingTab];
+  const tabs = [learnTab, quizTab, strengtheningTab, spellingTab];
   const current = tabs.indexOf(document.activeElement);
   let next = current;
   if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
@@ -506,6 +821,9 @@ document.querySelector("#previous-card").addEventListener("click", () => moveCar
 document.querySelector("#next-card").addEventListener("click", () => moveCard(1));
 document.querySelector("#speak-word").addEventListener("click", speakCurrentWord);
 document.querySelector("#next-question").addEventListener("click", makeQuestion);
+document.querySelector("#start-strengthening").addEventListener("click", startStrengtheningRound);
+document.querySelector("#clear-strengthening-answer").addEventListener("click", clearStrengtheningAnswer);
+document.querySelector("#next-strengthening-question").addEventListener("click", advanceStrengtheningRound);
 document.querySelector("#speak-spelling-word").addEventListener("click", speakSpellingWord);
 document.querySelector("#clear-spelling").addEventListener("click", clearSpelling);
 document.querySelector("#next-spelling-word").addEventListener("click", () => {
@@ -523,6 +841,7 @@ document.querySelector("#next-spelling-stage").addEventListener("click", () => {
 document.querySelector("#replay-spelling-stage").addEventListener("click", () => {
   const stageIndex = spellingState.selectedStage;
   spellingState.completedWords[stageIndex] = [];
+  spellingState.wrongWords[stageIndex] = [];
   spellingState.heroHp[stageIndex] = startingHeroHp;
   activeSpellWord = null;
   activeSpellStage = -1;
@@ -541,6 +860,13 @@ document.querySelector("#reset-spelling").addEventListener("click", () => {
   prepareSpellingWord();
   renderSpelling();
 });
+document.querySelector("#clear-mistakes").addEventListener("click", () => {
+  if (!window.confirm("要清除所有錯題紀錄嗎？")) return;
+  mistakeRecords = {};
+  mistakeSequence = 0;
+  saveMistakeRecords();
+  renderStrengthening();
+});
 
 const vocabularyPromise = window.location.protocol === "file:"
   ? Promise.resolve().then(() => JSON.parse(document.querySelector("#embedded-words").textContent))
@@ -553,8 +879,18 @@ vocabularyPromise
   .then((response) => {
     if (!Array.isArray(response) || response.length < 4) throw new Error("Vocabulary data is incomplete.");
     words = response;
+    mistakeRecords = Object.fromEntries(Object.entries(mistakeRecords)
+      .filter(([word, record]) => words.some((item) => item.word === word)
+        && record && Number.isInteger(record.count) && record.count > 0)
+      .map(([word, record]) => [word, {
+        count: record.count,
+        lastWrongAt: Number(record.lastWrongAt) || 0,
+        sequence: Number(record.sequence) || 0
+      }]));
+    mistakeSequence = Math.max(0, ...Object.values(mistakeRecords).map((record) => record.sequence));
     renderCard();
     renderSpelling();
+    renderMistakeReview();
     loadingMessage.hidden = true;
     if (!quizPanel.hidden) makeQuestion();
   })

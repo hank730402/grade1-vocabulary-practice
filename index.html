@@ -99,6 +99,7 @@
       <nav class="mode-tabs" role="tablist" aria-label="選擇練習方式">
         <button class="mode-tab is-active" id="learn-tab" type="button" role="tab" tabindex="0" aria-controls="learn-panel" aria-selected="true">📖 單字卡</button>
         <button class="mode-tab" id="quiz-tab" type="button" role="tab" tabindex="-1" aria-controls="quiz-panel" aria-selected="false">🎯 小測驗</button>
+        <button class="mode-tab" id="strengthening-tab" type="button" role="tab" tabindex="-1" aria-controls="strengthening-panel" aria-selected="false">💪 加強區</button>
         <button class="mode-tab" id="spelling-tab" type="button" role="tab" tabindex="-1" aria-controls="spelling-panel" aria-selected="false">🔤 拼字闖關</button>
       </nav>
 
@@ -133,6 +134,29 @@
         <button class="button button-primary next-question" id="next-question" type="button" disabled>下一題 →</button>
       </section>
 
+      <section class="panel strengthening-panel" id="strengthening-panel" role="tabpanel" tabindex="0" aria-labelledby="strengthening-tab" hidden>
+        <h2 class="strengthening-title">💪 加強區</h2>
+        <p class="strengthening-instruction">練習最常答錯的單字，慢慢把錯題次數變成 0！</p>
+        <p class="storage-note" id="mistake-storage-note" hidden>本機儲存暫時不能使用，錯題只會暫時保留在這個頁面。</p>
+        <ol class="mistake-list" id="mistake-list"></ol>
+        <p class="empty-mistakes" id="empty-mistakes">還沒有錯題，繼續加油！</p>
+        <p class="strengthening-result" id="strengthening-result" role="status" aria-live="polite" hidden></p>
+        <button class="button button-primary strengthening-start" id="start-strengthening" type="button" disabled>開始加強練習</button>
+        <div class="strengthening-question" id="strengthening-question" hidden>
+          <p class="strengthening-progress" id="strengthening-progress" aria-live="polite"></p>
+          <p class="strengthening-prompt"><span id="strengthening-emoji" aria-hidden="true"></span><span id="strengthening-meaning"></span></p>
+          <p class="answer-label">用字母拼出英文單字：</p>
+          <div class="spelling-answer" id="strengthening-answer" aria-label="目前拼出的字母"></div>
+          <div class="letter-tiles" id="strengthening-tiles" aria-label="可選字母"></div>
+          <p class="strengthening-feedback" id="strengthening-feedback" role="status" aria-live="polite"></p>
+          <div class="button-row strengthening-controls">
+            <button class="button button-light" id="clear-strengthening-answer" type="button" disabled>清除重拼</button>
+            <button class="button button-primary" id="next-strengthening-question" type="button" hidden>下一題 →</button>
+          </div>
+        </div>
+        <button class="button button-reset" id="clear-mistakes" type="button">家長：清除錯題紀錄</button>
+      </section>
+
       <section class="panel spelling-panel" id="spelling-panel" role="tabpanel" tabindex="0" aria-labelledby="spelling-tab" hidden>
         <h2 class="spelling-title">拼字闖關</h2>
         <p class="spelling-instruction">看中文和圖案，點字母排出英文單字！</p>
@@ -156,6 +180,7 @@
           </div>
           <p class="battle-victory" id="victory-message" hidden>🏆 勝利！你打敗了怪獸！</p>
           <p class="battle-failure" id="failure-message" hidden>愛心用完了！休息一下，再挑戰本關吧！</p>
+          <div class="failure-answers" id="failure-answers" hidden></div>
           <p class="word-progress" id="spelling-progress" aria-live="polite">第 1 個 / 共 4 個</p>
         </div>
         <div class="spelling-prompt" aria-live="polite">
