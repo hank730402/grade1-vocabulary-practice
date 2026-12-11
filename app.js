@@ -219,6 +219,45 @@ function createTilesForWord(word, previousLetters = "") {
   return shuffledLetters.map((letter, id) => ({ id, letter }));
 }
 
+function emptyAnswerSlots(word) {
+  return Array(getSpellingLetters(word).length).fill(null);
+}
+
+function answerIsComplete(slots) {
+  return slots.length > 0 && slots.every((id) => id !== null);
+}
+
+function renderAnswerSlots(container, word, slots, tiles, onRemove, disabled = false) {
+  container.replaceChildren();
+  let slotIndex = 0;
+  const wordGroups = word.split(/\s+/);
+  wordGroups.forEach((groupWord, groupIndex) => {
+    if (groupIndex > 0) {
+      const gap = document.createElement("span");
+      gap.className = "answer-word-gap";
+      gap.setAttribute("aria-hidden", "true");
+      container.append(gap);
+    }
+    const group = document.createElement("div");
+    group.className = "answer-word-group";
+    [...groupWord].forEach(() => {
+      const currentSlotIndex = slotIndex;
+      const id = slots[currentSlotIndex];
+      const tile = tiles.find((item) => item.id === id);
+      const box = document.createElement("button");
+      box.type = "button";
+      box.className = `answer-letter${tile ? "" : " is-empty"}`;
+      box.textContent = tile?.letter || "";
+      box.setAttribute("aria-label", tile ? `移除字母 ${tile.letter}` : "空白字母位置");
+      box.disabled = !tile || disabled;
+      if (tile) box.addEventListener("click", () => onRemove(currentSlotIndex));
+      group.append(box);
+      slotIndex += 1;
+    });
+    container.append(group);
+  });
+}
+
 function startStrengtheningRound() {
   strengtheningRound = getMistakeList()
     .map((mistake) => words.find((item) => item.word === mistake.word))
@@ -247,7 +286,7 @@ function prepareStrengtheningQuestion() {
   }
   const previous = strengtheningTiles.map((tile) => tile.letter).join("");
   strengtheningTiles = createTilesForWord(word.word, previous);
-  strengtheningSelectedIds = [];
+  strengtheningSelectedIds = emptyAnswerSlots(word.word);
   strengtheningAnswered = false;
 }
 
@@ -274,26 +313,14 @@ function renderStrengthening() {
     document.querySelector("#strengthening-meaning").textContent = current.meaning;
 
     const answer = document.querySelector("#strengthening-answer");
-    answer.replaceChildren();
-    const spaceIndex = current.word.indexOf(" ");
-    const answerSpaceIndex = spaceIndex < 0
-      ? -1
-      : getSpellingLetters(current.word.slice(0, spaceIndex)).length;
-    strengtheningSelectedIds.forEach((id, index) => {
-      const tile = strengtheningTiles.find((item) => item.id === id);
-      if (!tile) return;
-      const letter = document.createElement("span");
-      letter.className = "answer-letter";
-      letter.textContent = tile.letter;
-      answer.append(letter);
-      if (answerSpaceIndex > 0 && index + 1 === answerSpaceIndex) {
-        const separator = document.createElement("span");
-        separator.className = "answer-space";
-        separator.textContent = " ";
-        separator.setAttribute("aria-hidden", "true");
-        answer.append(separator);
-      }
-    });
+    renderAnswerSlots(
+      answer,
+      current.word,
+      strengtheningSelectedIds,
+      strengtheningTiles,
+      removeStrengtheningSlot,
+      strengtheningAnswered
+    );
 
     const tiles = document.querySelector("#strengthening-tiles");
     tiles.replaceChildren();
@@ -309,7 +336,7 @@ function renderStrengthening() {
       tiles.append(button);
     });
     document.querySelector("#clear-strengthening-answer").disabled =
-      strengtheningAnswered || strengtheningSelectedIds.length === 0;
+      strengtheningAnswered || !strengtheningSelectedIds.some((id) => id !== null);
     document.querySelector("#next-strengthening-question").hidden = !strengtheningAnswered;
     document.querySelector("#strengthening-feedback").textContent = strengtheningFeedbackText;
     document.querySelector("#strengthening-feedback").className = `strengthening-feedback ${strengtheningFeedbackKind}`;
@@ -381,8 +408,8 @@ function prepareSpellingWord() {
     makeSpellingTiles();
   } else {
     letterTiles = [];
+    selectedTileIds = [];
   }
-  selectedTileIds = [];
   spellingFeedbackText = "";
   spellingFeedbackKind = "";
 }
@@ -394,7 +421,7 @@ function makeSpellingTiles() {
   }
   const previousLetters = letterTiles.map((tile) => tile.letter).join("");
   letterTiles = createTilesForWord(activeSpellWord.word, previousLetters);
-  selectedTileIds = [];
+  selectedTileIds = emptyAnswerSlots(activeSpellWord.word);
 }
 
 function renderSpelling() {
@@ -438,28 +465,11 @@ function renderSpelling() {
   document.querySelector("#answer-label").hidden = !current || wordIsDone;
 
   const answer = document.querySelector("#spelling-answer");
-  answer.replaceChildren();
-  const wordSpaceIndex = current?.word.indexOf(" ") ?? -1;
-  const answerSpaceIndex = wordSpaceIndex < 0 ? -1 : getSpellingLetters(current.word.slice(0, wordSpaceIndex)).length;
-  selectedTileIds.forEach((id, index) => {
-    const tile = letterTiles.find((item) => item.id === id);
-    if (!tile) return;
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.className = "answer-letter";
-    removeButton.textContent = tile.letter;
-    removeButton.setAttribute("aria-label", `移除字母 ${tile.letter}`);
-    removeButton.disabled = battleInProgress;
-    removeButton.addEventListener("click", () => removeSpellingTile(id));
-    answer.append(removeButton);
-    if (answerSpaceIndex > 0 && index + 1 === answerSpaceIndex) {
-      const separator = document.createElement("span");
-      separator.className = "answer-space";
-      separator.textContent = " ";
-      separator.setAttribute("aria-hidden", "true");
-      answer.append(separator);
-    }
-  });
+  if (current) {
+    renderAnswerSlots(answer, current.word, selectedTileIds, letterTiles, removeSpellingTile, battleInProgress);
+  } else {
+    answer.replaceChildren();
+  }
   answer.hidden = !current || wordIsDone || challengeFailed;
 
   const tiles = document.querySelector("#letter-tiles");
@@ -478,7 +488,8 @@ function renderSpelling() {
   tiles.hidden = !current || wordIsDone || challengeFailed;
   document.querySelector("#speak-spelling-word").disabled = !current || wordIsDone || challengeFailed || battleInProgress;
   document.querySelector("#clear-spelling").hidden = !current || wordIsDone || challengeFailed;
-  document.querySelector("#clear-spelling").disabled = selectedTileIds.length === 0 || challengeFailed || battleInProgress;
+  document.querySelector("#clear-spelling").disabled =
+    !selectedTileIds.some((id) => id !== null) || challengeFailed || battleInProgress;
   document.querySelector("#next-spelling-word").hidden = !current || !wordIsDone || stageDone;
   document.querySelector("#next-spelling-stage").hidden = !stageDone || stageIndex >= spellingStages.length - 1;
   const replayButton = document.querySelector("#replay-spelling-stage");
@@ -562,13 +573,15 @@ function renderPrizeShelf() {
 
 function selectSpellingTile(id) {
   if (battleInProgress || selectedTileIds.includes(id) || !activeSpellWord || spellingState.heroHp[spellingState.selectedStage] === 0) return;
-  selectedTileIds.push(id);
+  const emptyIndex = selectedTileIds.indexOf(null);
+  if (emptyIndex < 0) return;
+  selectedTileIds[emptyIndex] = id;
   renderSpelling();
-  if (selectedTileIds.length === getSpellingLetters(activeSpellWord.word).length) {
+  if (answerIsComplete(selectedTileIds)) {
     checkSpelling();
     if (battleInProgress) {
       document.querySelector("#battle-move").focus();
-    } else if (selectedTileIds.length === getSpellingLetters(activeSpellWord?.word || "").length) {
+    } else if (answerIsComplete(selectedTileIds)) {
       document.querySelector("#next-spelling-word:not([hidden]), #next-spelling-stage:not([hidden]), #replay-spelling-stage:not([hidden])")?.focus();
     } else {
       document.querySelector(".letter-tile:not(:disabled), #replay-spelling-stage:not([hidden])")?.focus();
@@ -578,9 +591,11 @@ function selectSpellingTile(id) {
   }
 }
 
-function removeSpellingTile(id) {
+function removeSpellingTile(slotIndex) {
   if (battleInProgress) return;
-  selectedTileIds = selectedTileIds.filter((tileId) => tileId !== id);
+  const id = selectedTileIds[slotIndex];
+  if (id === null || id === undefined) return;
+  selectedTileIds[slotIndex] = null;
   renderSpelling();
   document.querySelector(`[data-tile-id="${id}"]`)?.focus();
 }
@@ -588,6 +603,7 @@ function removeSpellingTile(id) {
 function checkSpelling() {
   if (battleInProgress || !activeSpellWord) return;
   const activeWord = activeSpellWord;
+  if (!answerIsComplete(selectedTileIds)) return;
   const attempt = selectedTileIds.map((id) => letterTiles.find((tile) => tile.id === id)?.letter || "").join("");
   const stageIndex = spellingState.selectedStage;
   const stage = spellingStages[stageIndex];
@@ -751,17 +767,19 @@ function focusSpellingNextStep() {
 
 function clearSpelling() {
   if (battleInProgress) return;
-  selectedTileIds = [];
+  selectedTileIds = emptyAnswerSlots(activeSpellWord?.word || "");
   renderSpelling();
   document.querySelector(".letter-tile:not(:disabled)")?.focus();
 }
 
 function selectStrengtheningTile(id) {
   if (!strengtheningActive || strengtheningAnswered || strengtheningSelectedIds.includes(id)) return;
-  strengtheningSelectedIds.push(id);
+  const emptyIndex = strengtheningSelectedIds.indexOf(null);
+  if (emptyIndex < 0) return;
+  strengtheningSelectedIds[emptyIndex] = id;
   renderStrengthening();
   const word = strengtheningRound[strengtheningIndex];
-  if (strengtheningSelectedIds.length === getSpellingLetters(word.word).length) {
+  if (answerIsComplete(strengtheningSelectedIds)) {
     checkStrengtheningAnswer();
     if (strengtheningAnswered) {
       document.querySelector("#next-strengthening-question:not([hidden])")?.focus();
@@ -775,6 +793,7 @@ function selectStrengtheningTile(id) {
 
 function checkStrengtheningAnswer() {
   const word = strengtheningRound[strengtheningIndex];
+  if (!answerIsComplete(strengtheningSelectedIds)) return;
   const attempt = strengtheningSelectedIds
     .map((id) => strengtheningTiles.find((tile) => tile.id === id)?.letter || "")
     .join("");
@@ -802,9 +821,18 @@ function checkStrengtheningAnswer() {
 
 function clearStrengtheningAnswer() {
   if (!strengtheningActive || strengtheningAnswered) return;
-  strengtheningSelectedIds = [];
+  strengtheningSelectedIds = emptyAnswerSlots(strengtheningRound[strengtheningIndex].word);
   renderStrengthening();
   document.querySelector("#strengthening-tiles .letter-tile:not(:disabled)")?.focus();
+}
+
+function removeStrengtheningSlot(slotIndex) {
+  if (!strengtheningActive || strengtheningAnswered) return;
+  const id = strengtheningSelectedIds[slotIndex];
+  if (id === null || id === undefined) return;
+  strengtheningSelectedIds[slotIndex] = null;
+  renderStrengthening();
+  document.querySelector(`#strengthening-tiles [data-tile-id="${id}"]`)?.focus();
 }
 
 function advanceStrengtheningRound() {
@@ -869,7 +897,6 @@ function makeQuestion() {
   currentQuestion = words[Math.floor(Math.random() * words.length)];
   questionAnswered = false;
   document.querySelector("#quiz-word").textContent = currentQuestion.word;
-  document.querySelector("#quiz-emoji").textContent = currentQuestion.emoji;
   const choices = shuffle([
     currentQuestion,
     ...shuffle(words.filter((word) => word.word !== currentQuestion.word)).slice(0, 3)

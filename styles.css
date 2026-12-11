@@ -114,7 +114,6 @@ button { font: inherit; }
 .score-row strong { color: #a14c26; font-size: 1.35rem; }
 .quiz-instruction { margin: 24px 0 10px; font-size: 1.2rem; font-weight: 700; }
 .quiz-prompt { display: flex; justify-content: center; align-items: center; gap: 14px; color: #314a79; font-size: clamp(2rem, 8vw, 3rem); font-weight: 900; }
-.quiz-prompt span:first-child { font-size: 2.8rem; }
 .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 24px auto 10px; max-width: 560px; }
 .answer-button {
   min-height: 62px;
@@ -386,10 +385,11 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .spelling-speech { margin-top: 4px; }
 .answer-label { margin: 16px 0 8px; color: #59667b; font-weight: 800; }
 .spelling-answer { display: flex; min-height: 62px; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.answer-word-group { display: flex; flex: 0 1 auto; gap: 7px; }
 .answer-letter, .letter-tile {
   display: inline-flex;
-  width: 54px;
-  min-width: 48px;
+  width: clamp(22px, calc((100vw - 130px) / 12), 50px);
+  min-width: clamp(22px, calc((100vw - 130px) / 12), 50px);
   min-height: 54px;
   align-items: center;
   justify-content: center;
@@ -403,7 +403,8 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   cursor: pointer;
 }
 .answer-letter { border-color: #9ab0dc; background: #edf2ff; }
-.answer-space { display: inline-block; flex: 0 0 16px; height: 54px; }
+.answer-letter.is-empty { border-style: dashed; background: #fff; cursor: default; }
+.answer-word-gap { display: inline-block; flex: 0 0 20px; height: 54px; }
 .letter-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 10px 0; }
 .letter-tile { width: 62px; min-height: 62px; border-color: #85bda4; background: #e7f7ef; }
 .letter-tile:hover:not(:disabled) { background: #d7f0e3; transform: translateY(-2px); }
@@ -442,7 +443,9 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .monster-emoji { font-size: 2.7rem; }
   .battle-target { flex-basis: 145px; }
   .letter-tile { width: 56px; min-height: 56px; }
-  .answer-letter { width: 48px; min-width: 44px; min-height: 50px; }
+  .answer-letter { min-height: 50px; }
+  .answer-word-group { gap: 4px; }
+  .answer-word-gap { flex-basis: 14px; }
   .prize-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mistake-item { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 6px 8px; }
   .mistake-meaning { grid-column: 2; }
