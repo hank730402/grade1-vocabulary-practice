@@ -175,13 +175,14 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .stage-button[aria-current="step"] { border-color: #5478c7; background: #e9f0ff; }
 .stage-button:disabled { color: #68758a; cursor: not-allowed; opacity: .78; }
 .monster-card { padding: 14px; border-radius: 18px; background: #fff7e2; }
+.monster-card.is-finisher { background: #fff0c2; }
 .monster-topline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .monster-topline p { margin: 0; font-size: 1rem; font-weight: 800; }
 .monster-name { color: #314a79; }
 .monster-health-text { color: #a14c26; }
-.monster-scene { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 0; max-width: 340px; }
+.monster-scene { --battle-projectile-end: 54%; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 0; max-width: 340px; isolation: isolate; }
 .hero-status { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 2px; }
-.hero-emoji { font-size: 3rem; line-height: 1.2; }
+.hero-emoji { position: relative; font-size: 3rem; line-height: 1.2; }
 .hero-health { color: #c94d5d; font-size: 1.05rem; letter-spacing: 1px; white-space: nowrap; }
 .battle-target { display: flex; min-width: 0; flex: 0 1 230px; flex-direction: column; align-items: center; gap: 3px; }
 .monster-emoji { font-size: 3.2rem; line-height: 1.2; }
@@ -189,35 +190,195 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .health-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e56c6c; transition: width 180ms ease; }
 .battle-victory { margin: 9px 0 0; color: #257447; font-size: 1.2rem; font-weight: 900; }
 .battle-failure { margin: 9px 0 0; color: #a14c26; font-size: 1.15rem; font-weight: 900; }
+.battle-move {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 1.8em;
+  margin: 8px auto 0;
+  padding: 5px 16px;
+  border: 3px solid #d5dfef;
+  border-radius: 18px;
+  background: #fff;
+  color: #314a79;
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 900;
+}
+.battle-move.move-qigong { border-color: #79b9e8; background: #e9f7ff; color: #225b91; }
+.battle-move.move-dart { border-color: #9babd5; background: #eef1ff; color: #3d4c82; }
+.battle-move.move-flying-kick { border-color: #e1ae67; background: #fff3dc; color: #855019; }
+.battle-move.move-fireball { border-color: #e88c60; background: #fff0e5; color: #a34420; }
+.battle-move.move-lightning { border-color: #c0a3e4; background: #f5edff; color: #654097; }
+.battle-move.move-whirlwind-kick { border-color: #81b9a2; background: #eaf8f1; color: #286448; }
+.battle-move.is-counterattack { border-color: #e6b28a; background: #fff3e8; color: #8a4c24; }
+.battle-move.is-finisher { padding: 8px 20px; border-width: 4px; background: #fff0c2; box-shadow: 0 0 0 4px #f4d57d; }
+.battle-effects { position: absolute; z-index: 4; inset: 0; overflow: visible; pointer-events: none; }
+.battle-projectile, .battle-finisher-projectile, .battle-impact, .battle-lightning, .battle-whirlwind, .battle-smoke, .battle-damage {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+.battle-projectile { left: 23%; top: 24%; z-index: 2; width: 34px; height: 34px; }
+.battle-finisher-projectile {
+  left: 21%;
+  top: 15%;
+  z-index: 3;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 7%, #fff4ad 18%, #ffc43b 46%, #f2762b 78%);
+  box-shadow: 0 0 12px 6px #ffe16b, 0 0 24px 12px #f4a83c;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.battle-impact { left: 54%; top: 3%; z-index: 3; font-size: 3rem; line-height: 1; }
+.battle-damage { z-index: 4; color: #b83232; font-size: 1.6rem; font-weight: 1000; line-height: 1; text-shadow: 0 1px #fff, 1px 0 #fff, -1px 0 #fff; white-space: nowrap; }
+.battle-damage.on-monster { left: 59%; top: -7%; }
+.battle-damage.on-hero { left: 2%; top: -5%; color: #bd3b54; }
+.battle-lightning { left: 67%; top: -35%; z-index: 3; font-size: 3.7rem; line-height: 1; }
+.battle-whirlwind { left: 35%; top: -8%; z-index: 1; font-size: 3rem; line-height: 1; }
+.battle-smoke { left: 68%; top: 10%; z-index: 2; font-size: 2.8rem; line-height: 1; }
+.monster-scene.is-attacking .battle-damage { display: block; animation: damage-float 850ms ease-out both; }
+.monster-scene.is-counterattacking .battle-damage { display: block; animation: damage-float 650ms ease-out both; }
+.monster-scene.is-attacking .battle-impact { display: block; animation: impact-burst 500ms ease-out 380ms both; }
+.monster-scene.is-attacking .monster-emoji { animation: monster-hit 700ms ease-out both; }
+.monster-scene.is-counterattacking .hero-emoji { animation: hero-recoil 420ms ease-out both; }
+.monster-scene.is-counterattacking .monster-emoji { animation: monster-counterattack 500ms ease-out both; }
+.monster-scene.is-attacking.move-qigong .battle-projectile { display: block; animation: energy-travel 570ms cubic-bezier(.2,.8,.25,1) both; }
+.monster-scene.is-attacking.move-qigong .battle-projectile::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #aaf1ff 18%, #47b9ff 45%, #1664e8 74%);
+  box-shadow: 0 0 9px 4px #68d8ff, 0 0 22px 10px #598bff;
+}
+.monster-scene.is-attacking.move-dart .battle-projectile { display: block; animation: dart-travel 650ms ease-in both; }
+.monster-scene.is-attacking.move-dart .battle-projectile::before {
+  content: "➤";
+  display: block;
+  color: #324c93;
+  font-size: 2.8rem;
+  line-height: 1;
+  text-shadow: 0 0 4px #fff, 2px 2px 0 #9babd5;
+}
+.monster-scene.is-attacking.move-flying-kick .hero-emoji { animation: hero-flying-kick 760ms cubic-bezier(.25,.7,.25,1) both; }
+.monster-scene.is-attacking.move-flying-kick .hero-emoji::after {
+  content: "🦶";
+  position: absolute;
+  top: 12px;
+  right: -17px;
+  font-size: 1.35rem;
+  opacity: 0;
+  animation: kick-foot 650ms ease-out 80ms both;
+}
+.monster-scene.is-attacking.move-fireball .battle-projectile { display: block; animation: fireball-travel 620ms ease-in both; }
+.monster-scene.is-attacking.move-fireball .battle-projectile::before {
+  content: "🔥";
+  display: block;
+  font-size: 2.45rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 5px #ff8a28);
+}
+.monster-scene.is-attacking.move-fireball .battle-smoke { display: block; animation: smoke-puff 500ms ease-out 340ms both; }
+.monster-scene.is-attacking.move-lightning .battle-lightning { display: block; animation: lightning-strike 600ms ease-in 120ms both; }
+.monster-scene.is-attacking.move-whirlwind-kick .hero-emoji { animation: hero-whirlwind-kick 800ms ease-in-out both; }
+.monster-scene.is-attacking.move-whirlwind-kick .battle-whirlwind { display: block; animation: whirlwind-spin 800ms ease-in-out both; }
+.monster-scene.is-attacking.is-finisher .battle-projectile::before { transform: scale(1.55); }
+.monster-scene.is-attacking.is-finisher .battle-finisher-projectile {
+  display: flex;
+  animation: finisher-projectile-travel 850ms cubic-bezier(.2,.8,.25,1) both;
+}
+.monster-scene.is-attacking.is-finisher .battle-impact { font-size: 4.5rem; }
+.monster-scene.is-attacking.is-finisher .monster-emoji { animation: monster-fall 1000ms ease-in both; }
+.monster-card.is-celebrating .hero-emoji { animation: hero-celebrate 750ms ease-in-out 2 alternate; }
+.monster-card.is-celebrating .monster-emoji { animation: monster-defeated 600ms ease-out both; }
 .failure-answers { margin: 12px auto 0; padding: 10px 14px; border-radius: 14px; background: #fff; color: #45536b; text-align: left; }
 .failure-answers p { margin: 0 0 6px; font-weight: 800; }
 .failure-answers ul { margin: 0; padding-left: 24px; }
 .failure-answers li { padding: 2px 0; font-weight: 700; }
-.monster-scene.is-attacking .hero-emoji { animation: hero-attack 420ms ease-in-out; }
-.monster-scene.is-attacking .monster-emoji { animation: monster-hit 420ms ease-in-out; }
-.monster-scene.is-counterattacking .hero-emoji { animation: hero-recoil 420ms ease-in-out; }
-.monster-scene.is-counterattacking .monster-emoji { animation: monster-counterattack 420ms ease-in-out; }
-.monster-card.is-celebrating .hero-emoji { animation: hero-celebrate 750ms ease-in-out 2 alternate; }
-.monster-card.is-celebrating .monster-emoji { animation: monster-defeated 600ms ease-out both; }
-@keyframes hero-attack {
-  45% { transform: translateX(14px) scale(1.12); }
+@keyframes energy-travel {
+  0% { opacity: 0; left: 23%; transform: scale(.45); }
+  12% { opacity: 1; }
+  100% { opacity: 1; left: var(--battle-projectile-end); transform: scale(1.15); }
 }
-@keyframes hero-recoil {
-  45% { transform: translateX(-8px); }
+@keyframes dart-travel {
+  0% { opacity: 0; left: 23%; transform: rotate(0) scale(.7); }
+  12% { opacity: 1; }
+  100% { opacity: 1; left: var(--battle-projectile-end); transform: rotate(720deg) scale(1.2); }
+}
+@keyframes fireball-travel {
+  0% { opacity: 0; left: 23%; transform: scale(.65) rotate(-18deg); }
+  12% { opacity: 1; }
+  100% { opacity: 1; left: var(--battle-projectile-end); transform: scale(1.25) rotate(22deg); }
+}
+@keyframes finisher-projectile-travel {
+  0% { opacity: 0; left: 21%; transform: scale(.5) rotate(-12deg); }
+  14% { opacity: 1; }
+  100% { opacity: 1; left: var(--battle-projectile-end); transform: scale(1.25) rotate(12deg); }
+}
+@keyframes impact-burst {
+  0% { opacity: 0; transform: scale(.25) rotate(-18deg); }
+  40% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  100% { opacity: 0; transform: scale(1.05) rotate(0); }
+}
+@keyframes damage-float {
+  0% { opacity: 0; transform: translateY(8px) scale(.7); }
+  18% { opacity: 1; transform: translateY(0) scale(1.15); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-24px) scale(1); }
 }
 @keyframes monster-hit {
-  25%, 65% { transform: translateX(6px) rotate(9deg); }
-  45% { transform: translateX(-6px) rotate(-9deg); }
+  0%, 100% { transform: translateX(0) rotate(0); filter: brightness(1); }
+  18% { transform: translateX(-9px) rotate(-7deg); filter: brightness(1.9) drop-shadow(0 0 12px #fff16b); }
+  36% { transform: translateX(9px) rotate(7deg); filter: brightness(1.65) drop-shadow(0 0 9px #ffe66d); }
+  54% { transform: translateX(-6px) rotate(-4deg); filter: brightness(1.35); }
+  72% { transform: translateX(5px) rotate(3deg); filter: brightness(1.12); }
 }
-@keyframes monster-counterattack {
-  35% { transform: translateY(-8px) scale(1.05); }
+@keyframes hero-flying-kick {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  28% { transform: translate(20px, -12px) rotate(35deg) scale(1.1); }
+  62% { transform: translate(48px, 1px) rotate(68deg) scale(1.12); }
 }
-@keyframes hero-celebrate {
-  to { transform: translateY(-8px) rotate(-8deg); }
+@keyframes kick-foot {
+  0%, 20% { opacity: 0; transform: translateX(-5px) scale(.6); }
+  45%, 70% { opacity: 1; transform: translateX(2px) scale(1.2); }
+  100% { opacity: 0; transform: translateX(8px) scale(.8); }
 }
-@keyframes monster-defeated {
-  to { opacity: .45; transform: scale(.8) rotate(12deg); }
+@keyframes lightning-strike {
+  0% { opacity: 0; transform: translateY(-22px) scale(.7); }
+  18% { opacity: 1; }
+  55% { opacity: 1; transform: translateY(50px) scale(1.25); filter: drop-shadow(0 0 12px #fff); }
+  100% { opacity: 0; transform: translateY(58px) scale(.9); }
 }
+@keyframes smoke-puff {
+  0% { opacity: 0; transform: translate(-8px, 8px) scale(.55); }
+  30% { opacity: .9; }
+  100% { opacity: 0; transform: translate(10px, -13px) scale(1.25); }
+}
+@keyframes hero-whirlwind-kick {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translate(14px, -8px) rotate(100deg) scale(1.1); }
+  70% { transform: translate(38px, 0) rotate(360deg) scale(1.15); }
+}
+@keyframes whirlwind-spin {
+  0% { opacity: 0; transform: rotate(0) scale(.45); }
+  20%, 75% { opacity: .95; }
+  100% { opacity: 0; transform: rotate(540deg) scale(1.25); }
+}
+@keyframes hero-recoil { 45% { transform: translateX(-9px) rotate(-8deg); } }
+@keyframes monster-counterattack { 35% { transform: translateY(-7px) scale(1.12); } }
+@keyframes monster-fall {
+  0% { transform: translateY(0) rotate(0) scale(1); opacity: 1; filter: brightness(1); }
+  34% { transform: translateY(-8px) rotate(-12deg) scale(1.12); opacity: 1; filter: brightness(1.9) drop-shadow(0 0 14px #fff16b); }
+  100% { transform: translateY(19px) rotate(72deg) scale(.68); opacity: .3; filter: brightness(1.1); }
+}
+@keyframes hero-celebrate { to { transform: translateY(-8px) rotate(-8deg); } }
+@keyframes monster-defeated { to { opacity: .45; transform: scale(.8) rotate(12deg); } }
 .word-progress { margin: 6px 0 0; color: #59667b; font-size: .98rem; font-weight: 700; }
 .spelling-prompt { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 82px; margin-top: 12px; }
 .spelling-emoji { font-size: 3rem; }
@@ -276,6 +437,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .monster-card { padding: 12px 9px; }
   .monster-topline { justify-content: center; }
   .monster-scene { gap: 8px; }
+  .monster-scene { --battle-projectile-end: 55%; }
   .hero-emoji { font-size: 2.7rem; }
   .monster-emoji { font-size: 2.7rem; }
   .battle-target { flex-basis: 145px; }
@@ -288,5 +450,34 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .monster-scene .hero-emoji,
+  .monster-scene .hero-emoji::after,
+  .monster-scene .monster-emoji,
+  .monster-scene .battle-effects *,
+  .monster-card.is-celebrating .hero-emoji,
+  .monster-card.is-celebrating .monster-emoji {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .monster-scene .health-fill { transition-duration: .01ms !important; }
+  .monster-scene.is-attacking .battle-projectile,
+  .monster-scene.is-attacking .battle-finisher-projectile,
+  .monster-scene.is-attacking .battle-lightning,
+  .monster-scene.is-attacking .battle-whirlwind,
+  .monster-scene.is-attacking .battle-smoke { display: none !important; }
+  .monster-scene.is-attacking .battle-impact,
+  .monster-scene.is-attacking .battle-damage,
+  .monster-scene.is-counterattacking .battle-damage {
+    display: block !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

@@ -13,6 +13,14 @@ const spellingProgressVersion = 2;
 const mistakeProgressVersion = 1;
 const spellingWordsPerStage = 4;
 const startingHeroHp = 3;
+const spellingMoves = [
+  { id: "qigong", name: "氣功炮" },
+  { id: "dart", name: "飛鏢" },
+  { id: "flying-kick", name: "飛踢" },
+  { id: "fireball", name: "火球術" },
+  { id: "lightning", name: "雷電擊" },
+  { id: "whirlwind-kick", name: "旋風踢" }
+];
 const spellingStages = [
   { words: ["student", "classmate", "doctor", "prince"], monster: "👾", name: "校園小怪獸", prize: "🎒", prizeName: "勇氣書包" },
   { words: ["ugly", "golden", "dinner", "bridge"], monster: "🐉", name: "金橋小火龍", prize: "🌉", prizeName: "閃亮小橋" },
@@ -52,6 +60,12 @@ let letterTiles = [];
 let selectedTileIds = [];
 let spellingFeedbackText = "";
 let spellingFeedbackKind = "";
+let lastSpellingMoveIndex = -1;
+let battleInProgress = false;
+let battleTimeoutId = null;
+let battleActionId = 0;
+let battleVisualTimeoutId = null;
+let victoryCelebrationTimeoutId = null;
 let strengtheningRound = [];
 let strengtheningIndex = 0;
 let strengtheningTiles = [];
@@ -408,7 +422,6 @@ function renderSpelling() {
   document.querySelector("#stage-map").hidden = challengeFailed;
   const monsterCard = document.querySelector(".monster-card");
   monsterCard.classList.toggle("is-victory", stageDone);
-  if (!stageDone) monsterCard.classList.remove("is-celebrating");
   document.querySelector("#monster-health-text").textContent = `怪獸血量：${health} / ${spellingWordsPerStage}`;
   document.querySelector("#health-track").setAttribute("aria-valuenow", health);
   document.querySelector("#health-track").setAttribute("aria-valuemax", spellingWordsPerStage);
@@ -436,6 +449,7 @@ function renderSpelling() {
     removeButton.className = "answer-letter";
     removeButton.textContent = tile.letter;
     removeButton.setAttribute("aria-label", `移除字母 ${tile.letter}`);
+    removeButton.disabled = battleInProgress;
     removeButton.addEventListener("click", () => removeSpellingTile(id));
     answer.append(removeButton);
     if (answerSpaceIndex > 0 && index + 1 === answerSpaceIndex) {
@@ -457,19 +471,20 @@ function renderSpelling() {
     button.dataset.tileId = String(tile.id);
     button.textContent = tile.letter;
     button.setAttribute("aria-label", `選擇字母 ${tile.letter}`);
-    button.disabled = !current || wordIsDone || challengeFailed || selectedTileIds.includes(tile.id);
+    button.disabled = !current || wordIsDone || challengeFailed || battleInProgress || selectedTileIds.includes(tile.id);
     button.addEventListener("click", () => selectSpellingTile(tile.id));
     tiles.append(button);
   });
   tiles.hidden = !current || wordIsDone || challengeFailed;
-  document.querySelector("#speak-spelling-word").disabled = !current || wordIsDone || challengeFailed;
+  document.querySelector("#speak-spelling-word").disabled = !current || wordIsDone || challengeFailed || battleInProgress;
   document.querySelector("#clear-spelling").hidden = !current || wordIsDone || challengeFailed;
-  document.querySelector("#clear-spelling").disabled = selectedTileIds.length === 0 || challengeFailed;
+  document.querySelector("#clear-spelling").disabled = selectedTileIds.length === 0 || challengeFailed || battleInProgress;
   document.querySelector("#next-spelling-word").hidden = !current || !wordIsDone || stageDone;
   document.querySelector("#next-spelling-stage").hidden = !stageDone || stageIndex >= spellingStages.length - 1;
   const replayButton = document.querySelector("#replay-spelling-stage");
   replayButton.hidden = !stageDone && !challengeFailed;
   replayButton.textContent = challengeFailed ? "重新挑戰本關" : "再玩一次";
+  document.querySelector("#reset-spelling").disabled = battleInProgress;
   document.querySelector("#spelling-feedback").textContent = challengeFailed
     ? "你可以重新挑戰，這次再試試看！"
     : stageDone
@@ -507,14 +522,17 @@ function renderStageMap() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "stage-button";
-    button.disabled = locked;
+    button.disabled = locked || battleInProgress;
     button.setAttribute("aria-current", index === spellingState.selectedStage ? "step" : "false");
     button.setAttribute("aria-label", locked ? `第 ${index + 1} 關，已鎖定` : `第 ${index + 1} 關${spellingState.prizes.includes(index) ? "，已通過" : ""}`);
     button.textContent = `${locked ? "🔒" : spellingState.prizes.includes(index) ? "✅" : stage.monster} 第 ${index + 1} 關`;
     button.addEventListener("click", () => {
+      if (battleInProgress) return;
       spellingState.selectedStage = index;
       activeSpellWord = null;
       activeSpellStage = -1;
+      clearBattleEffects();
+      clearVictoryCelebration();
       saveSpellingState();
       prepareSpellingWord();
       renderSpelling();
@@ -543,12 +561,14 @@ function renderPrizeShelf() {
 }
 
 function selectSpellingTile(id) {
-  if (selectedTileIds.includes(id) || !activeSpellWord || spellingState.heroHp[spellingState.selectedStage] === 0) return;
+  if (battleInProgress || selectedTileIds.includes(id) || !activeSpellWord || spellingState.heroHp[spellingState.selectedStage] === 0) return;
   selectedTileIds.push(id);
   renderSpelling();
   if (selectedTileIds.length === getSpellingLetters(activeSpellWord.word).length) {
     checkSpelling();
-    if (selectedTileIds.length === getSpellingLetters(activeSpellWord?.word || "").length) {
+    if (battleInProgress) {
+      document.querySelector("#battle-move").focus();
+    } else if (selectedTileIds.length === getSpellingLetters(activeSpellWord?.word || "").length) {
       document.querySelector("#next-spelling-word:not([hidden]), #next-spelling-stage:not([hidden]), #replay-spelling-stage:not([hidden])")?.focus();
     } else {
       document.querySelector(".letter-tile:not(:disabled), #replay-spelling-stage:not([hidden])")?.focus();
@@ -559,35 +579,62 @@ function selectSpellingTile(id) {
 }
 
 function removeSpellingTile(id) {
+  if (battleInProgress) return;
   selectedTileIds = selectedTileIds.filter((tileId) => tileId !== id);
   renderSpelling();
   document.querySelector(`[data-tile-id="${id}"]`)?.focus();
 }
 
 function checkSpelling() {
-  if (!activeSpellWord) return;
+  if (battleInProgress || !activeSpellWord) return;
   const activeWord = activeSpellWord;
   const attempt = selectedTileIds.map((id) => letterTiles.find((tile) => tile.id === id)?.letter || "").join("");
+  const stageIndex = spellingState.selectedStage;
+  const stage = spellingStages[stageIndex];
   if (attempt === activeWord.word.replace(/\s/g, "")) {
-    const stageIndex = spellingState.selectedStage;
-    const stage = spellingStages[stageIndex];
-    spellingState.completedWords[stageIndex].push(activeWord.word);
-    spellingFeedbackText = "答對了！怪獸少一格血！🎉";
+    const move = chooseSpellingMove();
+    const isVictory = stage.words.every((word) =>
+      word === activeWord.word || spellingState.completedWords[stageIndex].includes(word)
+    );
+    spellingFeedbackText = `${move.name}！答對了！`;
     spellingFeedbackKind = "good";
-    if (stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word))) {
-      spellingState.prizes = [...new Set([...spellingState.prizes, stageIndex])];
-      spellingState.unlockedStage = Math.max(spellingState.unlockedStage, Math.min(stageIndex + 1, spellingStages.length - 1));
-      spellingFeedbackText = `太棒了！你打敗了怪獸，得到${stage.prizeName}！`;
-    }
-    saveSpellingState();
+    startBattleAction({
+      move,
+      isVictory,
+      message: isVictory
+        ? `${move.name}！必殺終結！`
+        : `${move.name}！`,
+      duration: prefersReducedBattleMotion() ? 250 : isVictory ? 1100 : 900,
+      finish: () => {
+        if (!spellingState.completedWords[stageIndex].includes(activeWord.word)) {
+          spellingState.completedWords[stageIndex].push(activeWord.word);
+        }
+        if (stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word))) {
+          spellingState.prizes = [...new Set([...spellingState.prizes, stageIndex])];
+          spellingState.unlockedStage = Math.max(
+            spellingState.unlockedStage,
+            Math.min(stageIndex + 1, spellingStages.length - 1)
+          );
+        }
+        saveSpellingState();
+        if (spellingState.selectedStage === stageIndex && activeSpellWord?.word === activeWord.word) {
+          activeSpellWord = null;
+          activeSpellStage = -1;
+          prepareSpellingWord();
+        }
+        renderSpelling();
+        if (stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word))) {
+          playVictoryCelebration();
+        }
+        focusSpellingNextStep();
+      }
+    });
     renderSpelling();
-    playBattleAnimation(stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word)));
   } else {
     recordMistake(activeWord.word);
-    const stageIndex = spellingState.selectedStage;
     spellingState.wrongWords[stageIndex].push(activeWord.word);
     spellingState.heroHp[stageIndex] = Math.max(0, spellingState.heroHp[stageIndex] - 1);
-    makeSpellingTiles();
+    if (spellingState.heroHp[stageIndex] > 0) makeSpellingTiles();
     spellingFeedbackText = spellingState.heroHp[stageIndex] === 0
       ? "愛心用完了！可以重新挑戰本關。"
       : "沒關係，再試一次！";
@@ -598,28 +645,112 @@ function checkSpelling() {
   }
 }
 
-function playBattleAnimation(isVictory) {
+function chooseSpellingMove() {
+  const choices = spellingMoves
+    .map((move, index) => ({ move, index }))
+    .filter(({ index }) => index !== lastSpellingMoveIndex);
+  const choice = choices[Math.floor(Math.random() * choices.length)];
+  lastSpellingMoveIndex = choice.index;
+  return choice.move;
+}
+
+function prefersReducedBattleMotion() {
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function startBattleAction({ move, isVictory = false, message, duration, finish }) {
+  battleInProgress = true;
+  const actionId = ++battleActionId;
   const scene = document.querySelector(".monster-scene");
-  scene.classList.remove("is-counterattacking");
-  scene.classList.remove("is-attacking");
-  void scene.offsetWidth;
-  scene.classList.add("is-attacking");
+  clearBattleEffects();
+  clearVictoryCelebration();
+  const moveLabel = document.querySelector("#battle-move");
+  moveLabel.textContent = message;
+  moveLabel.className = `battle-move move-${move.id}${isVictory ? " is-finisher" : ""}`;
+  moveLabel.hidden = false;
+  scene.classList.add("is-attacking", `move-${move.id}`);
+  document.querySelector("#battle-damage").textContent = "-1";
+  document.querySelector("#battle-damage").className = "battle-damage on-monster";
   if (isVictory) {
-    const monsterCard = document.querySelector(".monster-card");
-    monsterCard.classList.add("is-celebrating");
-    window.setTimeout(() => monsterCard.classList.remove("is-celebrating"), 1600);
+    scene.classList.add("is-finisher");
+    document.querySelector(".monster-card").classList.add("is-finisher");
   }
+  battleTimeoutId = window.setTimeout(() => {
+    if (actionId !== battleActionId) return;
+    battleTimeoutId = null;
+    battleInProgress = false;
+    clearBattleEffects();
+    finish();
+  }, duration);
 }
 
 function playCounterattackAnimation() {
   const scene = document.querySelector(".monster-scene");
-  scene.classList.remove("is-attacking");
-  scene.classList.remove("is-counterattacking");
-  void scene.offsetWidth;
+  clearBattleEffects();
+  clearVictoryCelebration();
   scene.classList.add("is-counterattacking");
+  const moveLabel = document.querySelector("#battle-move");
+  moveLabel.textContent = "怪獸反擊！-1 ❤️";
+  moveLabel.className = "battle-move is-counterattack";
+  moveLabel.hidden = false;
+  document.querySelector("#battle-damage").textContent = "-1 ❤️";
+  document.querySelector("#battle-damage").className = "battle-damage on-hero";
+  battleVisualTimeoutId = window.setTimeout(clearBattleEffects, 700);
+}
+
+function playVictoryCelebration() {
+  clearVictoryCelebration();
+  const monsterCard = document.querySelector(".monster-card");
+  monsterCard.classList.add("is-celebrating");
+  victoryCelebrationTimeoutId = window.setTimeout(() => {
+    monsterCard.classList.remove("is-celebrating");
+    victoryCelebrationTimeoutId = null;
+  }, 1600);
+}
+
+function clearVictoryCelebration() {
+  if (victoryCelebrationTimeoutId !== null) {
+    window.clearTimeout(victoryCelebrationTimeoutId);
+    victoryCelebrationTimeoutId = null;
+  }
+  document.querySelector(".monster-card")?.classList.remove("is-celebrating");
+}
+
+function clearBattleEffects() {
+  if (battleVisualTimeoutId !== null) {
+    window.clearTimeout(battleVisualTimeoutId);
+    battleVisualTimeoutId = null;
+  }
+  const scene = document.querySelector(".monster-scene");
+  if (scene) {
+    scene.classList.remove("is-attacking", "is-counterattacking", "is-finisher",
+      ...spellingMoves.map((move) => `move-${move.id}`));
+  }
+  document.querySelector(".monster-card")?.classList.remove("is-finisher");
+  document.querySelector("#battle-projectile").className = "battle-projectile";
+  document.querySelector("#battle-finisher-projectile").className = "battle-finisher-projectile";
+  document.querySelector("#battle-impact").className = "battle-impact";
+  document.querySelector("#battle-lightning").className = "battle-lightning";
+  document.querySelector("#battle-whirlwind").className = "battle-whirlwind";
+  document.querySelector("#battle-smoke").className = "battle-smoke";
+  document.querySelector("#battle-damage").className = "battle-damage";
+  const moveLabel = document.querySelector("#battle-move");
+  if (moveLabel) {
+    moveLabel.hidden = true;
+    moveLabel.textContent = "";
+    moveLabel.className = "battle-move";
+  }
+}
+
+function focusSpellingNextStep() {
+  if (spellingPanel.hidden) return;
+  document.querySelector(
+    "#next-spelling-word:not([hidden]), #next-spelling-stage:not([hidden]), #replay-spelling-stage:not([hidden]), .letter-tile:not(:disabled)"
+  )?.focus();
 }
 
 function clearSpelling() {
+  if (battleInProgress) return;
   selectedTileIds = [];
   renderSpelling();
   document.querySelector(".letter-tile:not(:disabled)")?.focus();
@@ -831,6 +962,8 @@ document.querySelector("#next-spelling-word").addEventListener("click", () => {
   renderSpelling();
 });
 document.querySelector("#next-spelling-stage").addEventListener("click", () => {
+  clearBattleEffects();
+  clearVictoryCelebration();
   spellingState.selectedStage = Math.min(spellingState.selectedStage + 1, spellingState.unlockedStage);
   activeSpellWord = null;
   activeSpellStage = -1;
@@ -839,6 +972,9 @@ document.querySelector("#next-spelling-stage").addEventListener("click", () => {
   renderSpelling();
 });
 document.querySelector("#replay-spelling-stage").addEventListener("click", () => {
+  if (battleInProgress) return;
+  clearBattleEffects();
+  clearVictoryCelebration();
   const stageIndex = spellingState.selectedStage;
   spellingState.completedWords[stageIndex] = [];
   spellingState.wrongWords[stageIndex] = [];
@@ -851,7 +987,10 @@ document.querySelector("#replay-spelling-stage").addEventListener("click", () =>
   renderSpelling();
 });
 document.querySelector("#reset-spelling").addEventListener("click", () => {
+  if (battleInProgress) return;
   if (!window.confirm("要清除所有闖關進度和獎品，重新開始嗎？")) return;
+  clearBattleEffects();
+  clearVictoryCelebration();
   spellingState = makeFreshSpellingState();
   activeSpellWord = null;
   activeSpellStage = -1;
