@@ -138,6 +138,71 @@ button { font: inherit; }
 footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem; }
 [hidden] { display: none !important; }
 
+.spelling-title { margin: 0; color: #314a79; font-size: 1.8rem; }
+.spelling-instruction { margin: 8px 0 18px; font-size: 1.1rem; font-weight: 700; }
+.stage-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+.stage-button {
+  min-height: 54px;
+  padding: 8px 5px;
+  border: 2px solid #d5dfef;
+  border-radius: 14px;
+  background: #f7f9ff;
+  color: #314a79;
+  font-size: .95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.stage-button[aria-current="step"] { border-color: #5478c7; background: #e9f0ff; }
+.stage-button:disabled { color: #68758a; cursor: not-allowed; opacity: .78; }
+.monster-card { padding: 14px; border-radius: 18px; background: #fff7e2; }
+.monster-topline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.monster-topline p { margin: 0; font-size: 1rem; font-weight: 800; }
+.monster-name { color: #314a79; }
+.monster-health-text { color: #a14c26; }
+.monster-scene { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px auto 0; max-width: 340px; }
+.monster-emoji { font-size: 3.2rem; line-height: 1.2; }
+.health-track { width: min(100%, 230px); height: 22px; overflow: hidden; border: 2px solid #834348; border-radius: 999px; background: #f4d8d8; }
+.health-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e56c6c; transition: width 180ms ease; }
+.word-progress { margin: 6px 0 0; color: #59667b; font-size: .98rem; font-weight: 700; }
+.spelling-prompt { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 82px; margin-top: 12px; }
+.spelling-emoji { font-size: 3rem; }
+.spelling-meaning { color: #314a79; font-size: clamp(1.7rem, 6vw, 2.3rem); font-weight: 900; }
+.spelling-speech { margin-top: 4px; }
+.answer-label { margin: 16px 0 8px; color: #59667b; font-weight: 800; }
+.spelling-answer { display: flex; min-height: 62px; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.answer-letter, .letter-tile {
+  display: inline-flex;
+  width: 54px;
+  min-width: 48px;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #d8e2f2;
+  border-radius: 13px;
+  background: #fff;
+  color: #29364b;
+  font-size: 1.55rem;
+  font-weight: 900;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+.answer-letter { border-color: #9ab0dc; background: #edf2ff; }
+.letter-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 10px 0; }
+.letter-tile { width: 62px; min-height: 62px; border-color: #85bda4; background: #e7f7ef; }
+.letter-tile:hover:not(:disabled) { background: #d7f0e3; transform: translateY(-2px); }
+.letter-tile:disabled { opacity: .5; cursor: not-allowed; }
+.spelling-controls { margin-top: 10px; }
+.spelling-feedback { min-height: 1.6em; margin: 14px 0 10px; color: #45536b; font-size: 1.1rem; font-weight: 800; }
+.spelling-feedback.good { color: #257447; }
+.spelling-feedback.try-again { color: #a14c26; }
+.prize-shelf { margin-top: 18px; padding: 14px; border: 2px dashed #e4c36e; border-radius: 18px; background: #fffaf0; }
+.prize-shelf h3 { margin: 0 0 10px; color: #76521d; font-size: 1.25rem; }
+.prize-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.prize-item { display: flex; min-height: 76px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px; border-radius: 12px; background: #f0f1f4; color: #68758a; font-size: .85rem; font-weight: 700; }
+.prize-item span:first-child { font-size: 1.7rem; }
+.prize-item.earned { background: #fff0c2; color: #704b12; }
+.button-reset { margin-top: 12px; background: #f2e8e8; color: #714849; font-size: .95rem; }
+
 @media (max-width: 480px) {
   .app { width: min(100% - 20px, 760px); padding-top: 18px; }
   .page-header p { font-size: 1rem; }
@@ -149,6 +214,15 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .button { flex: 1 1 42%; padding-inline: 10px; }
   .answers { gap: 9px; }
   .answer-button { min-height: 58px; font-size: 1.05rem; }
+  .stage-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-button { min-height: 52px; font-size: .9rem; }
+  .monster-card { padding: 12px 9px; }
+  .monster-topline { justify-content: center; }
+  .monster-scene { gap: 10px; }
+  .monster-emoji { font-size: 2.7rem; }
+  .letter-tile { width: 56px; min-height: 56px; }
+  .answer-letter { width: 48px; min-width: 44px; min-height: 50px; }
+  .prize-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
