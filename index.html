@@ -87,11 +87,15 @@
             <p class="monster-health-text" id="monster-health-text" aria-live="polite">怪獸血量：5 / 5</p>
           </div>
           <div class="monster-scene">
-            <span class="monster-emoji" id="monster-emoji" aria-hidden="true">👾</span>
-            <div class="health-track" id="health-track" role="progressbar" aria-label="怪獸剩餘血量" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
-              <span class="health-fill" id="health-fill"></span>
+            <span class="hero-emoji" aria-hidden="true">🦸</span>
+            <div class="battle-target">
+              <span class="monster-emoji" id="monster-emoji" aria-hidden="true">👾</span>
+              <div class="health-track" id="health-track" role="progressbar" aria-label="怪獸剩餘血量" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
+                <span class="health-fill" id="health-fill"></span>
+              </div>
             </div>
           </div>
+          <p class="battle-victory" id="victory-message" hidden>🏆 勝利！你打敗了怪獸！</p>
           <p class="word-progress" id="spelling-progress" aria-live="polite">第 1 個 / 共 5 個</p>
         </div>
         <div class="spelling-prompt" aria-live="polite">
