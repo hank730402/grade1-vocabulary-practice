@@ -40,12 +40,13 @@
         <p>看一看、念一念，學會新單字！</p>
       </header>
 
-      <nav class="mode-tabs" aria-label="選擇練習方式">
-        <button class="mode-tab is-active" id="learn-tab" type="button" aria-selected="true">📖 單字卡</button>
-        <button class="mode-tab" id="quiz-tab" type="button" aria-selected="false">🎯 小測驗</button>
+      <nav class="mode-tabs" role="tablist" aria-label="選擇練習方式">
+        <button class="mode-tab is-active" id="learn-tab" type="button" role="tab" tabindex="0" aria-controls="learn-panel" aria-selected="true">📖 單字卡</button>
+        <button class="mode-tab" id="quiz-tab" type="button" role="tab" tabindex="-1" aria-controls="quiz-panel" aria-selected="false">🎯 小測驗</button>
+        <button class="mode-tab" id="spelling-tab" type="button" role="tab" tabindex="-1" aria-controls="spelling-panel" aria-selected="false">🔤 拼字闖關</button>
       </nav>
 
-      <section class="panel" id="learn-panel" aria-labelledby="learn-tab">
+      <section class="panel" id="learn-panel" role="tabpanel" tabindex="0" aria-labelledby="learn-tab">
         <p class="progress" id="card-progress" aria-live="polite">準備中…</p>
         <button class="word-card" id="word-card" type="button" aria-label="翻開單字卡">
           <span class="card-hint" id="card-hint">點一下，看看中文意思</span>
@@ -61,7 +62,7 @@
         </div>
       </section>
 
-      <section class="panel quiz-panel" id="quiz-panel" aria-labelledby="quiz-tab" hidden>
+      <section class="panel quiz-panel" id="quiz-panel" role="tabpanel" tabindex="0" aria-labelledby="quiz-tab" hidden>
         <div class="score-row">
           <p>答對 <strong id="correct-count">0</strong> 題</p>
           <p>連續答對 <strong id="streak-count">0</strong> 題 🔥</p>
@@ -74,6 +75,45 @@
         <div class="answers" id="answers" aria-label="答案選項"></div>
         <p class="feedback" id="feedback" aria-live="polite">想一想，再選一個答案！</p>
         <button class="button button-primary next-question" id="next-question" type="button" disabled>下一題 →</button>
+      </section>
+
+      <section class="panel spelling-panel" id="spelling-panel" role="tabpanel" tabindex="0" aria-labelledby="spelling-tab" hidden>
+        <h2 class="spelling-title">拼字闖關</h2>
+        <p class="spelling-instruction">看中文和圖案，點字母排出英文單字！</p>
+        <div class="stage-map" id="stage-map" aria-label="關卡地圖"></div>
+        <div class="monster-card">
+          <div class="monster-topline">
+            <p class="monster-name" id="monster-name">第 1 關：字母小怪獸</p>
+            <p class="monster-health-text" id="monster-health-text" aria-live="polite">怪獸血量：5 / 5</p>
+          </div>
+          <div class="monster-scene">
+            <span class="monster-emoji" id="monster-emoji" aria-hidden="true">👾</span>
+            <div class="health-track" id="health-track" role="progressbar" aria-label="怪獸剩餘血量" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
+              <span class="health-fill" id="health-fill"></span>
+            </div>
+          </div>
+          <p class="word-progress" id="spelling-progress" aria-live="polite">第 1 個 / 共 5 個</p>
+        </div>
+        <div class="spelling-prompt" aria-live="polite">
+          <span class="spelling-emoji" id="spelling-emoji" aria-hidden="true">🐱</span>
+          <span class="spelling-meaning" id="spelling-meaning">貓</span>
+        </div>
+        <button class="button button-speech spelling-speech" id="speak-spelling-word" type="button">🔊 聽發音</button>
+        <p class="answer-label" id="answer-label">你拼的單字：</p>
+        <div class="spelling-answer" id="spelling-answer" aria-label="目前拼出的字母"></div>
+        <div class="letter-tiles" id="letter-tiles" aria-label="可選字母"></div>
+        <div class="button-row spelling-controls">
+          <button class="button button-light" id="clear-spelling" type="button">清除重拼</button>
+          <button class="button button-primary" id="next-spelling-word" type="button" hidden>下一個單字 →</button>
+          <button class="button button-primary" id="next-spelling-stage" type="button" hidden>下一關 →</button>
+          <button class="button button-primary" id="replay-spelling-stage" type="button" hidden>再玩一次</button>
+        </div>
+        <p class="spelling-feedback" id="spelling-feedback" role="status" aria-live="polite">慢慢選字母，你可以的！</p>
+        <div class="prize-shelf">
+          <h3>🎁 我的獎品</h3>
+          <div class="prize-list" id="prize-list" aria-label="我的獎品收藏"></div>
+          <button class="button button-reset" id="reset-spelling" type="button">家長：重新開始</button>
+        </div>
       </section>
 
       <p class="loading-message" id="loading-message" role="status">正在準備單字…</p>
