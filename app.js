@@ -6,11 +6,29 @@ const quizPanel = document.querySelector("#quiz-panel");
 const spellingPanel = document.querySelector("#spelling-panel");
 const loadingMessage = document.querySelector("#loading-message");
 const spellingStorageKey = "grade1VocabularySpellingProgress";
+const spellingProgressVersion = 2;
+const spellingWordsPerStage = 4;
+const startingHeroHp = 3;
 const spellingStages = [
-  { words: ["cat", "dog", "sun", "fish", "book"], monster: "👾", name: "字母小怪獸", prize: "⭐", prizeName: "金色星星" },
-  { words: ["apple", "bird", "tree", "ball", "milk"], monster: "🐉", name: "蘋果小火龍", prize: "🍎", prizeName: "金蘋果" },
-  { words: ["moon", "cake", "house", "car", "blue"], monster: "🦖", name: "單字小恐龍", prize: "📚", prizeName: "魔法書" },
-  { words: ["garden", "happy", "jump", "friend", "school"], monster: "👻", name: "拼字小幽靈", prize: "👑", prizeName: "單字小冠軍皇冠" }
+  { words: ["student", "classmate", "doctor", "prince"], monster: "👾", name: "校園小怪獸", prize: "🎒", prizeName: "勇氣書包" },
+  { words: ["ugly", "golden", "dinner", "bridge"], monster: "🐉", name: "金橋小火龍", prize: "🌉", prizeName: "閃亮小橋" },
+  { words: ["valley", "river", "place", "dance"], monster: "🦖", name: "山谷小恐龍", prize: "🏞️", prizeName: "綠色山谷" },
+  { words: ["famous", "heavy", "strong", "friend"], monster: "👻", name: "友情小幽靈", prize: "🤝", prizeName: "友情徽章" },
+  { words: ["different", "please", "fly", "guava"], monster: "🐙", name: "飛飛小章魚", prize: "🪁", prizeName: "快樂風箏" },
+  { words: ["sing", "teacher", "nurse", "sister"], monster: "🐝", name: "唱歌小蜜蜂", prize: "🎵", prizeName: "音樂音符" },
+  { words: ["brother", "bookbag", "cook", "father"], monster: "🦊", name: "家庭小狐狸", prize: "🏠", prizeName: "溫暖小屋" },
+  { words: ["mother", "pilot", "thing", "water"], monster: "🐳", name: "飛行小鯨魚", prize: "✈️", prizeName: "飛行徽章" },
+  { words: ["watermelon", "papaya", "pineapple", "family"], monster: "🐢", name: "水果小烏龜", prize: "🍍", prizeName: "鳳梨獎章" },
+  { words: ["tiger", "avocado", "pencil", "finger"], monster: "🦕", name: "森林小恐龍", prize: "🌳", prizeName: "森林樹苗" },
+  { words: ["swim", "bark", "peach", "king"], monster: "🦈", name: "游泳小鯊魚", prize: "👑", prizeName: "小小皇冠" },
+  { words: ["happy", "excited", "zoo", "koala"], monster: "🐼", name: "動物園熊貓", prize: "🐨", prizeName: "可愛無尾熊" },
+  { words: ["alligator", "hippo", "lion", "monkey"], monster: "🦁", name: "動物大王", prize: "🦁", prizeName: "勇敢獅子" },
+  { words: ["zebra", "animal", "walk", "run"], monster: "🦓", name: "斑馬小跑者", prize: "🏅", prizeName: "跑步獎牌" },
+  { words: ["touch", "head", "hand", "knee"], monster: "🤖", name: "機器人小隊長", prize: "🦾", prizeName: "機器手臂" },
+  { words: ["shoulder", "toe", "picture", "point"], monster: "🦋", name: "彩色蝴蝶", prize: "🖼️", prizeName: "美麗圖畫" },
+  { words: ["marker", "pencil case", "ruler", "eraser"], monster: "🧙", name: "文具小魔法師", prize: "✏️", prizeName: "魔法鉛筆" },
+  { words: ["baseball", "robot", "chair", "desk"], monster: "🛸", name: "玩具小飛碟", prize: "🤖", prizeName: "機器人朋友" },
+  { words: ["rabbit", "orange", "table", "listen"], monster: "🐰", name: "兔子小冠軍", prize: "🏆", prizeName: "大大的獎盃" }
 ];
 
 let words = [];
@@ -28,11 +46,32 @@ let selectedTileIds = [];
 let spellingFeedbackText = "";
 let spellingFeedbackKind = "";
 
+function makeFreshSpellingState() {
+  return {
+    version: spellingProgressVersion,
+    unlockedStage: 0,
+    selectedStage: 0,
+    completedWords: spellingStages.map(() => []),
+    prizes: [],
+    heroHp: spellingStages.map(() => startingHeroHp)
+  };
+}
+
 function loadSpellingState() {
-  const freshState = { unlockedStage: 0, selectedStage: 0, completedWords: spellingStages.map(() => []), prizes: [], heroHp: spellingStages.map(() => 3) };
+  const freshState = makeFreshSpellingState();
+  let saved;
   try {
-    const saved = JSON.parse(window.localStorage.getItem(spellingStorageKey));
-    if (!saved || typeof saved !== "object") return freshState;
+    const savedText = window.localStorage.getItem(spellingStorageKey);
+    saved = savedText ? JSON.parse(savedText) : null;
+    if (!saved || typeof saved !== "object" || saved.version !== spellingProgressVersion) {
+      window.localStorage.setItem(spellingStorageKey, JSON.stringify(freshState));
+      return freshState;
+    }
+  } catch {
+    // Private browsing or a file opened with restricted storage can still play.
+    return freshState;
+  }
+  try {
     freshState.completedWords = spellingStages.map((stage, index) => {
       const savedWords = Array.isArray(saved.completedWords?.[index]) ? saved.completedWords[index] : [];
       return [...new Set(savedWords.filter((word) => stage.words.includes(word)))];
@@ -44,7 +83,7 @@ function loadSpellingState() {
       .map((stage) => spellingStages.indexOf(stage));
     freshState.heroHp = spellingStages.map((stage, index) => {
       const hp = Number(saved.heroHp?.[index]);
-      return Number.isInteger(hp) ? Math.max(0, Math.min(3, hp)) : 3;
+      return Number.isInteger(hp) ? Math.max(0, Math.min(startingHeroHp, hp)) : startingHeroHp;
     });
   } catch {
     // Private browsing or a file opened with restricted storage can still play.
@@ -54,6 +93,7 @@ function loadSpellingState() {
 
 function saveSpellingState() {
   try {
+    spellingState.version = spellingProgressVersion;
     window.localStorage.setItem(spellingStorageKey, JSON.stringify(spellingState));
   } catch {
     spellingFeedbackText = "進度暫時無法儲存；關閉頁面後可能不會保留喔。";
@@ -87,6 +127,10 @@ function shuffleLetters(letters) {
   return shuffled;
 }
 
+function getSpellingLetters(word) {
+  return word.replace(/\s/g, "").split("");
+}
+
 function prepareSpellingWord() {
   const stage = spellingStages[spellingState.selectedStage];
   const completed = spellingState.completedWords[spellingState.selectedStage];
@@ -109,7 +153,7 @@ function makeSpellingTiles() {
     return;
   }
   const previousLetters = letterTiles.map((tile) => tile.letter).join("");
-  const targetLetters = activeSpellWord.word.split("");
+  const targetLetters = getSpellingLetters(activeSpellWord.word);
   const trapLetters = shuffleLetters(
     [..."abcdefghijklmnopqrstuvwxyz"].filter((letter) => !targetLetters.includes(letter))
   ).slice(0, 2 + Math.floor(Math.random() * 2));
@@ -142,23 +186,26 @@ function renderSpelling() {
   const monsterCard = document.querySelector(".monster-card");
   monsterCard.classList.toggle("is-victory", stageDone);
   if (!stageDone) monsterCard.classList.remove("is-celebrating");
-  document.querySelector("#monster-health-text").textContent = `怪獸血量：${health} / 5`;
+  document.querySelector("#monster-health-text").textContent = `怪獸血量：${health} / ${spellingWordsPerStage}`;
   document.querySelector("#health-track").setAttribute("aria-valuenow", health);
-  document.querySelector("#health-fill").style.width = `${health * 20}%`;
+  document.querySelector("#health-track").setAttribute("aria-valuemax", spellingWordsPerStage);
+  document.querySelector("#health-fill").style.width = `${health / spellingWordsPerStage * 100}%`;
   const heroHp = spellingState.heroHp[stageIndex];
   const heroHealth = document.querySelector("#hero-health");
-  heroHealth.textContent = `${"❤️".repeat(heroHp)}${"🤍".repeat(3 - heroHp)}`;
+  heroHealth.textContent = `${"❤️".repeat(heroHp)}${"🤍".repeat(startingHeroHp - heroHp)}`;
   heroHealth.setAttribute("aria-label", `英雄還有 ${heroHp} 顆愛心`);
   document.querySelector("#spelling-progress").textContent = stageDone
-    ? "本關 5 個單字都完成了！"
-    : `第 ${progressIndex} 個 / 共 5 個`;
+    ? `本關 ${spellingWordsPerStage} 個單字都完成了！`
+    : `第 ${progressIndex} 個 / 共 ${spellingWordsPerStage} 個`;
   document.querySelector("#spelling-emoji").textContent = current?.emoji || stage.prize;
   document.querySelector("#spelling-meaning").textContent = current?.meaning || "本關完成！";
   document.querySelector("#answer-label").hidden = !current || wordIsDone;
 
   const answer = document.querySelector("#spelling-answer");
   answer.replaceChildren();
-  selectedTileIds.forEach((id) => {
+  const wordSpaceIndex = current?.word.indexOf(" ") ?? -1;
+  const answerSpaceIndex = wordSpaceIndex < 0 ? -1 : getSpellingLetters(current.word.slice(0, wordSpaceIndex)).length;
+  selectedTileIds.forEach((id, index) => {
     const tile = letterTiles.find((item) => item.id === id);
     if (!tile) return;
     const removeButton = document.createElement("button");
@@ -168,6 +215,13 @@ function renderSpelling() {
     removeButton.setAttribute("aria-label", `移除字母 ${tile.letter}`);
     removeButton.addEventListener("click", () => removeSpellingTile(id));
     answer.append(removeButton);
+    if (answerSpaceIndex > 0 && index + 1 === answerSpaceIndex) {
+      const separator = document.createElement("span");
+      separator.className = "answer-space";
+      separator.textContent = " ";
+      separator.setAttribute("aria-hidden", "true");
+      answer.append(separator);
+    }
   });
   answer.hidden = !current || wordIsDone || challengeFailed;
 
@@ -250,9 +304,9 @@ function selectSpellingTile(id) {
   if (selectedTileIds.includes(id) || !activeSpellWord || spellingState.heroHp[spellingState.selectedStage] === 0) return;
   selectedTileIds.push(id);
   renderSpelling();
-  if (selectedTileIds.length === activeSpellWord.word.length) {
+  if (selectedTileIds.length === getSpellingLetters(activeSpellWord.word).length) {
     checkSpelling();
-    if (selectedTileIds.length === activeSpellWord?.word.length) {
+    if (selectedTileIds.length === getSpellingLetters(activeSpellWord?.word || "").length) {
       document.querySelector("#next-spelling-word:not([hidden]), #next-spelling-stage:not([hidden]), #replay-spelling-stage:not([hidden])")?.focus();
     } else {
       document.querySelector(".letter-tile:not(:disabled), #replay-spelling-stage:not([hidden])")?.focus();
@@ -272,7 +326,7 @@ function checkSpelling() {
   if (!activeSpellWord) return;
   const activeWord = activeSpellWord;
   const attempt = selectedTileIds.map((id) => letterTiles.find((tile) => tile.id === id)?.letter || "").join("");
-  if (attempt === activeWord.word) {
+  if (attempt === activeWord.word.replace(/\s/g, "")) {
     const stageIndex = spellingState.selectedStage;
     const stage = spellingStages[stageIndex];
     spellingState.completedWords[stageIndex].push(activeWord.word);
@@ -469,7 +523,7 @@ document.querySelector("#next-spelling-stage").addEventListener("click", () => {
 document.querySelector("#replay-spelling-stage").addEventListener("click", () => {
   const stageIndex = spellingState.selectedStage;
   spellingState.completedWords[stageIndex] = [];
-  spellingState.heroHp[stageIndex] = 3;
+  spellingState.heroHp[stageIndex] = startingHeroHp;
   activeSpellWord = null;
   activeSpellStage = -1;
   selectedTileIds = [];
@@ -479,7 +533,7 @@ document.querySelector("#replay-spelling-stage").addEventListener("click", () =>
 });
 document.querySelector("#reset-spelling").addEventListener("click", () => {
   if (!window.confirm("要清除所有闖關進度和獎品，重新開始嗎？")) return;
-  spellingState = { unlockedStage: 0, selectedStage: 0, completedWords: spellingStages.map(() => []), prizes: [], heroHp: spellingStages.map(() => 3) };
+  spellingState = makeFreshSpellingState();
   activeSpellWord = null;
   activeSpellStage = -1;
   selectedTileIds = [];

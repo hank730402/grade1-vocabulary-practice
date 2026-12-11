@@ -218,6 +218,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   cursor: pointer;
 }
 .answer-letter { border-color: #9ab0dc; background: #edf2ff; }
+.answer-space { display: inline-block; flex: 0 0 16px; height: 54px; }
 .letter-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 10px 0; }
 .letter-tile { width: 62px; min-height: 62px; border-color: #85bda4; background: #e7f7ef; }
 .letter-tile:hover:not(:disabled) { background: #d7f0e3; transform: translateY(-2px); }
