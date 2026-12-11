@@ -1,0 +1,22 @@
+[
+  {"word":"apple","meaning":"蘋果","sentence":"I eat an apple.","emoji":"🍎"},
+  {"word":"book","meaning":"書","sentence":"I read a book.","emoji":"📚"},
+  {"word":"cat","meaning":"貓","sentence":"The cat is soft.","emoji":"🐱"},
+  {"word":"dog","meaning":"狗","sentence":"My dog can run.","emoji":"🐶"},
+  {"word":"sun","meaning":"太陽","sentence":"The sun is hot.","emoji":"☀️"},
+  {"word":"moon","meaning":"月亮","sentence":"The moon is up.","emoji":"🌙"},
+  {"word":"fish","meaning":"魚","sentence":"A fish can swim.","emoji":"🐟"},
+  {"word":"bird","meaning":"鳥","sentence":"The bird can fly.","emoji":"🐦"},
+  {"word":"tree","meaning":"樹","sentence":"The tree is tall.","emoji":"🌳"},
+  {"word":"ball","meaning":"球","sentence":"I kick the ball.","emoji":"⚽"},
+  {"word":"milk","meaning":"牛奶","sentence":"I drink milk.","emoji":"🥛"},
+  {"word":"cake","meaning":"蛋糕","sentence":"The cake is sweet.","emoji":"🎂"},
+  {"word":"house","meaning":"房子","sentence":"This is my house.","emoji":"🏠"},
+  {"word":"car","meaning":"汽車","sentence":"The car is red.","emoji":"🚗"},
+  {"word":"garden","meaning":"花園","sentence":"I play in the garden.","emoji":"🌷"},
+  {"word":"happy","meaning":"快樂的","sentence":"I am happy today.","emoji":"😊"},
+  {"word":"blue","meaning":"藍色","sentence":"The sky is blue.","emoji":"🔵"},
+  {"word":"jump","meaning":"跳","sentence":"I can jump high.","emoji":"🤸"},
+  {"word":"friend","meaning":"朋友","sentence":"You are my friend.","emoji":"🧒"},
+  {"word":"school","meaning":"學校","sentence":"I go to school.","emoji":"🏫"}
+]

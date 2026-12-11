@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff8e9">
+    <title>小小英文單字練習</title>
+    <link rel="stylesheet" href="styles.css">
+    <script id="embedded-words" type="application/json">
+      [
+        {"word":"apple","meaning":"蘋果","sentence":"I eat an apple.","emoji":"🍎"},
+        {"word":"book","meaning":"書","sentence":"I read a book.","emoji":"📚"},
+        {"word":"cat","meaning":"貓","sentence":"The cat is soft.","emoji":"🐱"},
+        {"word":"dog","meaning":"狗","sentence":"My dog can run.","emoji":"🐶"},
+        {"word":"sun","meaning":"太陽","sentence":"The sun is hot.","emoji":"☀️"},
+        {"word":"moon","meaning":"月亮","sentence":"The moon is up.","emoji":"🌙"},
+        {"word":"fish","meaning":"魚","sentence":"A fish can swim.","emoji":"🐟"},
+        {"word":"bird","meaning":"鳥","sentence":"The bird can fly.","emoji":"🐦"},
+        {"word":"tree","meaning":"樹","sentence":"The tree is tall.","emoji":"🌳"},
+        {"word":"ball","meaning":"球","sentence":"I kick the ball.","emoji":"⚽"},
+        {"word":"milk","meaning":"牛奶","sentence":"I drink milk.","emoji":"🥛"},
+        {"word":"cake","meaning":"蛋糕","sentence":"The cake is sweet.","emoji":"🎂"},
+        {"word":"house","meaning":"房子","sentence":"This is my house.","emoji":"🏠"},
+        {"word":"car","meaning":"汽車","sentence":"The car is red.","emoji":"🚗"},
+        {"word":"garden","meaning":"花園","sentence":"I play in the garden.","emoji":"🌷"},
+        {"word":"happy","meaning":"快樂的","sentence":"I am happy today.","emoji":"😊"},
+        {"word":"blue","meaning":"藍色","sentence":"The sky is blue.","emoji":"🔵"},
+        {"word":"jump","meaning":"跳","sentence":"I can jump high.","emoji":"🤸"},
+        {"word":"friend","meaning":"朋友","sentence":"You are my friend.","emoji":"🧒"},
+        {"word":"school","meaning":"學校","sentence":"I go to school.","emoji":"🏫"}
+      ]
+    </script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="page-header">
+        <p class="eyebrow">每天學一點，英文好好玩！</p>
+        <h1>🌟 小小英文單字練習 🌟</h1>
+        <p>看一看、念一念，學會新單字！</p>
+      </header>
+
+      <nav class="mode-tabs" aria-label="選擇練習方式">
+        <button class="mode-tab is-active" id="learn-tab" type="button" aria-selected="true">📖 單字卡</button>
+        <button class="mode-tab" id="quiz-tab" type="button" aria-selected="false">🎯 小測驗</button>
+      </nav>
+
+      <section class="panel" id="learn-panel" aria-labelledby="learn-tab">
+        <p class="progress" id="card-progress" aria-live="polite">準備中…</p>
+        <button class="word-card" id="word-card" type="button" aria-label="翻開單字卡">
+          <span class="card-hint" id="card-hint">點一下，看看中文意思</span>
+          <span class="word-emoji" id="card-emoji" aria-hidden="true">🌈</span>
+          <span class="card-word" id="card-word">apple</span>
+          <span class="card-meaning" id="card-meaning" hidden></span>
+          <span class="card-sentence" id="card-sentence" hidden></span>
+        </button>
+        <div class="button-row">
+          <button class="button button-light" id="previous-card" type="button">← 上一個</button>
+          <button class="button button-speech" id="speak-word" type="button" aria-label="聽單字發音">🔊 聽發音</button>
+          <button class="button button-primary" id="next-card" type="button">下一個 →</button>
+        </div>
+      </section>
+
+      <section class="panel quiz-panel" id="quiz-panel" aria-labelledby="quiz-tab" hidden>
+        <div class="score-row">
+          <p>答對 <strong id="correct-count">0</strong> 題</p>
+          <p>連續答對 <strong id="streak-count">0</strong> 題 🔥</p>
+        </div>
+        <p class="quiz-instruction">選出這個英文單字的意思：</p>
+        <div class="quiz-prompt" aria-live="polite">
+          <span id="quiz-emoji" aria-hidden="true">🐱</span>
+          <span id="quiz-word">cat</span>
+        </div>
+        <div class="answers" id="answers" aria-label="答案選項"></div>
+        <p class="feedback" id="feedback" aria-live="polite">想一想，再選一個答案！</p>
+        <button class="button button-primary next-question" id="next-question" type="button" disabled>下一題 →</button>
+      </section>
+
+      <p class="loading-message" id="loading-message" role="status">正在準備單字…</p>
+      <noscript><p class="loading-message">請開啟瀏覽器的 JavaScript，才能開始練習喔！</p></noscript>
+      <footer>慢慢來，你做得很棒！💛</footer>
+    </main>
+  </body>
+</html>
