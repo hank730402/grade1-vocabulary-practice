@@ -159,10 +159,38 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .monster-topline p { margin: 0; font-size: 1rem; font-weight: 800; }
 .monster-name { color: #314a79; }
 .monster-health-text { color: #a14c26; }
-.monster-scene { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px auto 0; max-width: 340px; }
+.monster-scene { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 0; max-width: 340px; }
+.hero-emoji { flex: 0 0 auto; font-size: 3rem; line-height: 1.2; }
+.battle-target { display: flex; min-width: 0; flex: 0 1 230px; flex-direction: column; align-items: center; gap: 3px; }
 .monster-emoji { font-size: 3.2rem; line-height: 1.2; }
-.health-track { width: min(100%, 230px); height: 22px; overflow: hidden; border: 2px solid #834348; border-radius: 999px; background: #f4d8d8; }
+.health-track { width: 100%; height: 22px; overflow: hidden; border: 2px solid #834348; border-radius: 999px; background: #f4d8d8; }
 .health-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e56c6c; transition: width 180ms ease; }
+.battle-victory { margin: 9px 0 0; color: #257447; font-size: 1.2rem; font-weight: 900; }
+.monster-scene.is-attacking .hero-emoji { animation: hero-attack 420ms ease-in-out; }
+.monster-scene.is-attacking .monster-emoji { animation: monster-hit 420ms ease-in-out; }
+.monster-scene.is-counterattacking .hero-emoji { animation: hero-recoil 420ms ease-in-out; }
+.monster-scene.is-counterattacking .monster-emoji { animation: monster-counterattack 420ms ease-in-out; }
+.monster-card.is-celebrating .hero-emoji { animation: hero-celebrate 750ms ease-in-out 2 alternate; }
+.monster-card.is-celebrating .monster-emoji { animation: monster-defeated 600ms ease-out both; }
+@keyframes hero-attack {
+  45% { transform: translateX(14px) scale(1.12); }
+}
+@keyframes hero-recoil {
+  45% { transform: translateX(-8px); }
+}
+@keyframes monster-hit {
+  25%, 65% { transform: translateX(6px) rotate(9deg); }
+  45% { transform: translateX(-6px) rotate(-9deg); }
+}
+@keyframes monster-counterattack {
+  35% { transform: translateY(-8px) scale(1.05); }
+}
+@keyframes hero-celebrate {
+  to { transform: translateY(-8px) rotate(-8deg); }
+}
+@keyframes monster-defeated {
+  to { opacity: .45; transform: scale(.8) rotate(12deg); }
+}
 .word-progress { margin: 6px 0 0; color: #59667b; font-size: .98rem; font-weight: 700; }
 .spelling-prompt { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 82px; margin-top: 12px; }
 .spelling-emoji { font-size: 3rem; }
@@ -218,13 +246,15 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .stage-button { min-height: 52px; font-size: .9rem; }
   .monster-card { padding: 12px 9px; }
   .monster-topline { justify-content: center; }
-  .monster-scene { gap: 10px; }
+  .monster-scene { gap: 8px; }
+  .hero-emoji { font-size: 2.7rem; }
   .monster-emoji { font-size: 2.7rem; }
+  .battle-target { flex-basis: 145px; }
   .letter-tile { width: 56px; min-height: 56px; }
   .answer-letter { width: 48px; min-width: 44px; min-height: 50px; }
   .prize-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

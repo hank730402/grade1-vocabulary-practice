@@ -27,7 +27,6 @@ let letterTiles = [];
 let selectedTileIds = [];
 let spellingFeedbackText = "";
 let spellingFeedbackKind = "";
-let spellingRetryHint = "";
 
 function loadSpellingState() {
   const freshState = { unlockedStage: 0, selectedStage: 0, completedWords: spellingStages.map(() => []), prizes: [] };
@@ -90,11 +89,16 @@ function prepareSpellingWord() {
   const nextWord = stage.words.find((word) => !completed.includes(word));
   activeSpellWord = words.find((word) => word.word === nextWord) || null;
   activeSpellStage = spellingState.selectedStage;
-  letterTiles = activeSpellWord
-    ? shuffleLetters(activeSpellWord.word.split("")).map((letter, id) => ({ id, letter }))
-    : [];
+  if (activeSpellWord) {
+    const targetLetters = activeSpellWord.word.split("");
+    const trapLetters = shuffleLetters(
+      [..."abcdefghijklmnopqrstuvwxyz"].filter((letter) => !targetLetters.includes(letter))
+    ).slice(0, 2 + Math.floor(Math.random() * 2));
+    letterTiles = shuffleLetters([...targetLetters, ...trapLetters]).map((letter, id) => ({ id, letter }));
+  } else {
+    letterTiles = [];
+  }
   selectedTileIds = [];
-  spellingRetryHint = "";
   spellingFeedbackText = "";
   spellingFeedbackKind = "";
 }
@@ -114,6 +118,10 @@ function renderSpelling() {
 
   document.querySelector("#monster-name").textContent = `第 ${stageIndex + 1} 關：${stage.name}`;
   document.querySelector("#monster-emoji").textContent = stageDone ? "✨" : stage.monster;
+  document.querySelector("#victory-message").hidden = !stageDone;
+  const monsterCard = document.querySelector(".monster-card");
+  monsterCard.classList.toggle("is-victory", stageDone);
+  if (!stageDone) monsterCard.classList.remove("is-celebrating");
   document.querySelector("#monster-health-text").textContent = `怪獸血量：${health} / 5`;
   document.querySelector("#health-track").setAttribute("aria-valuenow", health);
   document.querySelector("#health-fill").style.width = `${health * 20}%`;
@@ -249,13 +257,36 @@ function checkSpelling() {
       spellingFeedbackText = `太棒了！你打敗了怪獸，得到${stage.prizeName}！`;
     }
     saveSpellingState();
+    renderSpelling();
+    playBattleAnimation(stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word)));
   } else {
-    spellingRetryHint = activeWord.word;
     selectedTileIds = [];
-    spellingFeedbackText = `沒關係，再試一次！正確拼法是：${spellingRetryHint}`;
+    spellingFeedbackText = `沒關係，再試一次！正確拼法是：${activeWord.word}`;
     spellingFeedbackKind = "try-again";
+    renderSpelling();
+    playCounterattackAnimation();
   }
-  renderSpelling();
+}
+
+function playBattleAnimation(isVictory) {
+  const scene = document.querySelector(".monster-scene");
+  scene.classList.remove("is-counterattacking");
+  scene.classList.remove("is-attacking");
+  void scene.offsetWidth;
+  scene.classList.add("is-attacking");
+  if (isVictory) {
+    const monsterCard = document.querySelector(".monster-card");
+    monsterCard.classList.add("is-celebrating");
+    window.setTimeout(() => monsterCard.classList.remove("is-celebrating"), 1600);
+  }
+}
+
+function playCounterattackAnimation() {
+  const scene = document.querySelector(".monster-scene");
+  scene.classList.remove("is-attacking");
+  scene.classList.remove("is-counterattacking");
+  void scene.offsetWidth;
+  scene.classList.add("is-counterattacking");
 }
 
 function clearSpelling() {
