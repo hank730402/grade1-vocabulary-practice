@@ -261,14 +261,16 @@ function checkSpelling() {
     playBattleAnimation(stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word)));
   } else {
     selectedTileIds = [];
-    spellingFeedbackText = "沒關係，再試一次！可以移除字母或清除重拼。";
+    spellingFeedbackText = `沒關係，再試一次！正確拼法是：${activeWord.word}`;
     spellingFeedbackKind = "try-again";
     renderSpelling();
+    playCounterattackAnimation();
   }
 }
 
 function playBattleAnimation(isVictory) {
   const scene = document.querySelector(".monster-scene");
+  scene.classList.remove("is-counterattacking");
   scene.classList.remove("is-attacking");
   void scene.offsetWidth;
   scene.classList.add("is-attacking");
@@ -277,6 +279,14 @@ function playBattleAnimation(isVictory) {
     monsterCard.classList.add("is-celebrating");
     window.setTimeout(() => monsterCard.classList.remove("is-celebrating"), 1600);
   }
+}
+
+function playCounterattackAnimation() {
+  const scene = document.querySelector(".monster-scene");
+  scene.classList.remove("is-attacking");
+  scene.classList.remove("is-counterattacking");
+  void scene.offsetWidth;
+  scene.classList.add("is-counterattacking");
 }
 
 function clearSpelling() {

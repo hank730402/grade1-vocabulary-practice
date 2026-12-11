@@ -168,14 +168,22 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .battle-victory { margin: 9px 0 0; color: #257447; font-size: 1.2rem; font-weight: 900; }
 .monster-scene.is-attacking .hero-emoji { animation: hero-attack 420ms ease-in-out; }
 .monster-scene.is-attacking .monster-emoji { animation: monster-hit 420ms ease-in-out; }
+.monster-scene.is-counterattacking .hero-emoji { animation: hero-recoil 420ms ease-in-out; }
+.monster-scene.is-counterattacking .monster-emoji { animation: monster-counterattack 420ms ease-in-out; }
 .monster-card.is-celebrating .hero-emoji { animation: hero-celebrate 750ms ease-in-out 2 alternate; }
 .monster-card.is-celebrating .monster-emoji { animation: monster-defeated 600ms ease-out both; }
 @keyframes hero-attack {
   45% { transform: translateX(14px) scale(1.12); }
 }
+@keyframes hero-recoil {
+  45% { transform: translateX(-8px); }
+}
 @keyframes monster-hit {
   25%, 65% { transform: translateX(6px) rotate(9deg); }
   45% { transform: translateX(-6px) rotate(-9deg); }
+}
+@keyframes monster-counterattack {
+  35% { transform: translateY(-8px) scale(1.05); }
 }
 @keyframes hero-celebrate {
   to { transform: translateY(-8px) rotate(-8deg); }
