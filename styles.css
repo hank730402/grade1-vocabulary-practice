@@ -385,7 +385,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .spelling-speech { margin-top: 4px; }
 .answer-label { margin: 16px 0 8px; color: #59667b; font-weight: 800; }
 .spelling-answer { display: flex; min-height: 62px; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
-.answer-word-group { display: flex; flex: 0 1 auto; gap: 7px; }
+.answer-word-group { display: flex; max-width: 100%; flex: 0 1 auto; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .answer-letter, .letter-tile {
   display: inline-flex;
   width: clamp(22px, calc((100vw - 130px) / 12), 50px);
@@ -402,7 +402,16 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   text-transform: lowercase;
   cursor: pointer;
 }
-.answer-letter { border-color: #9ab0dc; background: #edf2ff; }
+.answer-letter {
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  min-height: 58px;
+  flex: 0 0 58px;
+  font-size: 1.8rem;
+  border-color: #9ab0dc;
+  background: #edf2ff;
+}
 .answer-letter.is-empty { border-style: dashed; background: #fff; cursor: default; }
 .answer-word-gap { display: inline-block; flex: 0 0 20px; height: 54px; }
 .letter-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 10px 0; }
@@ -443,7 +452,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .monster-emoji { font-size: 2.7rem; }
   .battle-target { flex-basis: 145px; }
   .letter-tile { width: 56px; min-height: 56px; }
-  .answer-letter { min-height: 50px; }
+  .answer-letter { width: 56px; min-width: 56px; height: 56px; min-height: 56px; flex-basis: 56px; }
   .answer-word-group { gap: 4px; }
   .answer-word-gap { flex-basis: 14px; }
   .prize-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
