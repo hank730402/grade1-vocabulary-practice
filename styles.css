@@ -160,12 +160,15 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .monster-name { color: #314a79; }
 .monster-health-text { color: #a14c26; }
 .monster-scene { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 0; max-width: 340px; }
-.hero-emoji { flex: 0 0 auto; font-size: 3rem; line-height: 1.2; }
+.hero-status { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 2px; }
+.hero-emoji { font-size: 3rem; line-height: 1.2; }
+.hero-health { color: #c94d5d; font-size: 1.05rem; letter-spacing: 1px; white-space: nowrap; }
 .battle-target { display: flex; min-width: 0; flex: 0 1 230px; flex-direction: column; align-items: center; gap: 3px; }
 .monster-emoji { font-size: 3.2rem; line-height: 1.2; }
 .health-track { width: 100%; height: 22px; overflow: hidden; border: 2px solid #834348; border-radius: 999px; background: #f4d8d8; }
 .health-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e56c6c; transition: width 180ms ease; }
 .battle-victory { margin: 9px 0 0; color: #257447; font-size: 1.2rem; font-weight: 900; }
+.battle-failure { margin: 9px 0 0; color: #a14c26; font-size: 1.15rem; font-weight: 900; }
 .monster-scene.is-attacking .hero-emoji { animation: hero-attack 420ms ease-in-out; }
 .monster-scene.is-attacking .monster-emoji { animation: monster-hit 420ms ease-in-out; }
 .monster-scene.is-counterattacking .hero-emoji { animation: hero-recoil 420ms ease-in-out; }
