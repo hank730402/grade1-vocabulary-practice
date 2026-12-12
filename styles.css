@@ -26,7 +26,21 @@ button { font: inherit; }
   padding: 28px 0 24px;
 }
 
-.page-header { text-align: center; }
+.page-header { position: relative; text-align: center; }
+.audio-toggle {
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 8px 14px;
+  border: 2px solid #c9d8ec;
+  border-radius: 14px;
+  background: #fff;
+  color: #314a79;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.audio-toggle[aria-pressed="false"] { background: #edf1f8; color: #59667b; }
+.audio-toggle:focus-visible { outline: 4px solid #f3a43b; outline-offset: 3px; }
 .page-header h1 {
   margin: 8px 0;
   color: #314a79;
@@ -175,6 +189,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
 .stage-button:disabled { color: #68758a; cursor: not-allowed; opacity: .78; }
 .monster-card { padding: 14px; border-radius: 18px; background: #fff7e2; }
 .monster-card.is-finisher { background: #fff0c2; }
+.monster-card.is-finisher .monster-scene { --battle-projectile-end: 56%; }
 .monster-topline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .monster-topline p { margin: 0; font-size: 1rem; font-weight: 800; }
 .monster-name { color: #314a79; }
@@ -231,6 +246,12 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   box-shadow: 0 0 12px 6px #ffe16b, 0 0 24px 12px #f4a83c;
   font-size: 2.4rem;
   line-height: 1;
+}
+.monster-scene.is-attacking.is-finisher .battle-finisher-projectile {
+  width: 72px;
+  height: 72px;
+  font-size: 3.2rem;
+  box-shadow: 0 0 16px 8px #ffe16b, 0 0 32px 16px #f4a83c;
 }
 .battle-impact { left: 54%; top: 3%; z-index: 3; font-size: 3rem; line-height: 1; }
 .battle-damage { z-index: 4; color: #b83232; font-size: 1.6rem; font-weight: 1000; line-height: 1; text-shadow: 0 1px #fff, 1px 0 #fff, -1px 0 #fff; white-space: nowrap; }
@@ -448,6 +469,7 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .monster-topline { justify-content: center; }
   .monster-scene { gap: 8px; }
   .monster-scene { --battle-projectile-end: 55%; }
+  .monster-card.is-finisher .monster-scene { --battle-projectile-end: 55%; }
   .hero-emoji { font-size: 2.7rem; }
   .monster-emoji { font-size: 2.7rem; }
   .battle-target { flex-basis: 145px; }

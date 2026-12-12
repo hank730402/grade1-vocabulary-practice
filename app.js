@@ -9,6 +9,7 @@ const spellingPanel = document.querySelector("#spelling-panel");
 const loadingMessage = document.querySelector("#loading-message");
 const spellingStorageKey = "grade1VocabularySpellingProgress";
 const mistakeStorageKey = "grade1VocabularyMistakes";
+const audioStorageKey = "grade1VocabularyAudioEnabled";
 const spellingProgressVersion = 2;
 const mistakeProgressVersion = 1;
 const spellingWordsPerStage = 4;
@@ -75,6 +76,196 @@ let strengtheningAnswered = false;
 let strengtheningRoundCompleted = false;
 let strengtheningFeedbackText = "";
 let strengtheningFeedbackKind = "";
+let audioEnabled = loadAudioPreference();
+let audioContext = null;
+let activeAudioNodes = new Set();
+let userPronunciationActive = false;
+let praiseUtteranceActive = false;
+
+const praisePhrases = {
+  spelling: ["Great spelling!", "You did it!", "Nice work!", "You are a star!"],
+  quiz: ["Great answer!", "Well done!", "You got it!", "Super thinking!"],
+  reinforcement: ["Great job!", "You are learning!", "Keep it up!", "Wonderful work!"],
+  victory: ["You are a champion!", "You did it! Great work!", "Amazing! You beat the monster!"],
+  failure: ["Good try! You can try again!", "Keep going! You are learning!", "You were brave to try!"]
+};
+
+function loadAudioPreference() {
+  try {
+    return window.localStorage.getItem(audioStorageKey) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function updateAudioToggle() {
+  const toggle = document.querySelector("#audio-toggle");
+  if (!toggle) return;
+  toggle.setAttribute("aria-pressed", String(audioEnabled));
+  toggle.textContent = audioEnabled ? "🔊 音效：開" : "🔇 音效：關";
+  toggle.setAttribute("aria-label", audioEnabled ? "關閉音效與鼓勵語音" : "開啟音效與鼓勵語音");
+}
+
+function stopActiveAudio() {
+  activeAudioNodes.forEach((node) => {
+    try {
+      node.stop();
+    } catch {
+      // The note may already have ended.
+    }
+    try {
+      node.disconnect();
+    } catch {
+      // A browser may already have released the node.
+    }
+  });
+  activeAudioNodes.clear();
+}
+
+function setAudioEnabled(enabled) {
+  audioEnabled = enabled;
+  updateAudioToggle();
+  try {
+    window.localStorage.setItem(audioStorageKey, String(audioEnabled));
+  } catch {
+    // Audio still works for this visit if storage is unavailable.
+  }
+  if (!audioEnabled) {
+    stopActiveAudio();
+    if (praiseUtteranceActive && !userPronunciationActive && "speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch { /* Speech is optional. */ }
+      praiseUtteranceActive = false;
+    }
+  }
+}
+
+function playNotes(notes) {
+  if (!audioEnabled || !notes.length) return;
+  try {
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioContext = new AudioContextClass();
+    }
+    const context = audioContext;
+    const begin = () => {
+      if (!audioEnabled || context !== audioContext) return;
+      const now = context.currentTime;
+      notes.forEach(({ frequency, delay = 0, duration = 0.16, type = "sine", volume = 0.11 }) => {
+        if (!audioEnabled) return;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now + delay);
+        gain.gain.setValueAtTime(0.0001, now + delay);
+        gain.gain.exponentialRampToValueAtTime(volume, now + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        activeAudioNodes.add(oscillator);
+        oscillator.addEventListener("ended", () => {
+          activeAudioNodes.delete(oscillator);
+          try { oscillator.disconnect(); gain.disconnect(); } catch { /* Already released. */ }
+        }, { once: true });
+        oscillator.start(now + delay);
+        oscillator.stop(now + delay + duration + 0.02);
+      });
+    };
+    if (context.state === "running") {
+      begin();
+    } else {
+      Promise.resolve(context.resume()).then(begin).catch(() => {
+        // Audio can be blocked or unavailable; the game remains playable.
+      });
+    }
+  } catch {
+    // Audio is an enhancement and must never interrupt a game action.
+  }
+}
+
+function playAttackSound(moveId, finisher = false, reducedMotion = false) {
+  const attackPatterns = {
+    qigong: [[440, 0, "sine"], [660, 0.2, "sine"], [880, 0.43, "triangle"]],
+    dart: [[960, 0, "square"], [520, 0.16, "square"], [760, 0.34, "square"]],
+    "flying-kick": [[220, 0, "triangle"], [330, 0.22, "triangle"], [440, 0.43, "triangle"]],
+    fireball: [[180, 0, "sawtooth"], [260, 0.14, "sawtooth"], [390, 0.38, "triangle"]],
+    lightning: [[1040, 0, "sine"], [520, 0.12, "square"], [880, 0.25, "sine"]],
+    "whirlwind-kick": [[330, 0, "sine"], [440, 0.14, "triangle"], [550, 0.28, "sine"], [660, 0.42, "triangle"]]
+  };
+  const pattern = attackPatterns[moveId] || attackPatterns.qigong;
+  const delayScale = reducedMotion ? 0.28 : finisher ? 0.85 : 1;
+  const notes = pattern.map(([frequency, delay, type]) => ({
+    frequency, delay: delay * delayScale, type,
+    duration: reducedMotion ? 0.1 : finisher ? 0.28 : 0.2,
+    volume: finisher ? 0.13 : 0.09
+  }));
+  if (finisher) notes.push({
+    frequency: 880, delay: reducedMotion ? 0.18 : 0.62,
+    duration: reducedMotion ? 0.16 : 0.42, type: "sine", volume: 0.14
+  });
+  playNotes(notes);
+}
+
+function playCorrectChime() {
+  playNotes([
+    { frequency: 523, delay: 0, duration: 0.22, volume: 0.09 },
+    { frequency: 659, delay: 0.12, duration: 0.25, volume: 0.09 },
+    { frequency: 784, delay: 0.25, duration: 0.38, volume: 0.1 }
+  ]);
+}
+
+function playIncorrectSound(failure = false) {
+  playNotes(failure
+    ? [{ frequency: 330, delay: 0, duration: 0.24, type: "sine", volume: 0.08 },
+      { frequency: 262, delay: 0.2, duration: 0.38, type: "sine", volume: 0.07 }]
+    : [{ frequency: 392, delay: 0, duration: 0.18, type: "sine", volume: 0.06 },
+      { frequency: 330, delay: 0.13, duration: 0.2, type: "sine", volume: 0.05 }]);
+}
+
+function playVictoryFanfare() {
+  playNotes([
+    { frequency: 523, delay: 0, duration: 0.28, type: "triangle", volume: 0.1 },
+    { frequency: 659, delay: 0.2, duration: 0.28, type: "triangle", volume: 0.1 },
+    { frequency: 784, delay: 0.4, duration: 0.3, type: "triangle", volume: 0.11 },
+    { frequency: 1047, delay: 0.62, duration: 0.58, type: "triangle", volume: 0.12 }
+  ]);
+}
+
+function speakPraise(kind) {
+  if (!audioEnabled || userPronunciationActive || praiseUtteranceActive
+    || !("speechSynthesis" in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+    const phrases = praisePhrases[kind] || praisePhrases.quiz;
+    const utterance = new SpeechSynthesisUtterance(phrases[Math.floor(Math.random() * phrases.length)]);
+    utterance.lang = "en-US";
+    praiseUtteranceActive = true;
+    utterance.onend = utterance.onerror = () => { praiseUtteranceActive = false; };
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    praiseUtteranceActive = false;
+  }
+}
+
+function speakWordPronunciation(word) {
+  if (!("speechSynthesis" in window) || !window.SpeechSynthesisUtterance || !word) return false;
+  try {
+    praiseUtteranceActive = false;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    userPronunciationActive = true;
+    utterance.onend = utterance.onerror = () => { userPronunciationActive = false; };
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    userPronunciationActive = false;
+    return false;
+  }
+}
+
+updateAudioToggle();
+document.querySelector("#audio-toggle").addEventListener("click", () => setAudioEnabled(!audioEnabled));
 
 function makeFreshSpellingState() {
   return {
@@ -641,12 +832,17 @@ function checkSpelling() {
         renderSpelling();
         if (stage.words.every((word) => spellingState.completedWords[stageIndex].includes(word))) {
           playVictoryCelebration();
+          playVictoryFanfare();
+          speakPraise("victory");
+        } else {
+          speakPraise("spelling");
         }
         focusSpellingNextStep();
       }
     });
     renderSpelling();
   } else {
+    const failed = spellingState.heroHp[stageIndex] === 1;
     recordMistake(activeWord.word);
     spellingState.wrongWords[stageIndex].push(activeWord.word);
     spellingState.heroHp[stageIndex] = Math.max(0, spellingState.heroHp[stageIndex] - 1);
@@ -658,6 +854,8 @@ function checkSpelling() {
     saveSpellingState();
     renderSpelling();
     playCounterattackAnimation();
+    playIncorrectSound(failed);
+    if (failed) speakPraise("failure");
   }
 }
 
@@ -685,6 +883,7 @@ function startBattleAction({ move, isVictory = false, message, duration, finish 
   moveLabel.className = `battle-move move-${move.id}${isVictory ? " is-finisher" : ""}`;
   moveLabel.hidden = false;
   scene.classList.add("is-attacking", `move-${move.id}`);
+  playAttackSound(move.id, isVictory, prefersReducedBattleMotion());
   document.querySelector("#battle-damage").textContent = "-1";
   document.querySelector("#battle-damage").className = "battle-damage on-monster";
   if (isVictory) {
@@ -806,11 +1005,14 @@ function checkStrengtheningAnswer() {
     }
     strengtheningFeedbackText = "答對了！錯題次數少一次！🎉";
     strengtheningFeedbackKind = "good";
+    playCorrectChime();
+    speakPraise("reinforcement");
   } else {
     recordMistake(word.word);
     prepareStrengtheningQuestion();
     strengtheningFeedbackText = "沒關係，再試一次這個單字！";
     strengtheningFeedbackKind = "try-again";
+    playIncorrectSound();
   }
   if (strengtheningAnswered) {
     document.querySelector("#next-strengthening-question").textContent =
@@ -856,16 +1058,11 @@ function advanceStrengtheningRound() {
 
 function speakSpellingWord() {
   if (!activeSpellWord) return;
-  if (!("speechSynthesis" in window)) {
+  if (!speakWordPronunciation(activeSpellWord.word)) {
     spellingFeedbackText = "這個瀏覽器暫時不能播放發音，試著自己念念看！";
     spellingFeedbackKind = "try-again";
     renderSpelling();
-    return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(activeSpellWord.word);
-  utterance.lang = "en-US";
-  window.speechSynthesis.speak(utterance);
 }
 
 function renderCard() {
@@ -931,12 +1128,15 @@ function checkAnswer(button, choice) {
     streakCount += 1;
     feedback.textContent = "答對了！你好棒！🎉";
     feedback.classList.add("good");
+    playCorrectChime();
+    speakPraise("quiz");
   } else {
     recordMistake(currentQuestion.word);
     streakCount = 0;
     button.classList.add("incorrect");
     feedback.textContent = `再記一次：${currentQuestion.word} 是「${currentQuestion.meaning}」。`;
     feedback.classList.add("try-again");
+    playIncorrectSound();
   }
   document.querySelector("#correct-count").textContent = correctCount;
   document.querySelector("#streak-count").textContent = streakCount;
@@ -944,14 +1144,9 @@ function checkAnswer(button, choice) {
 }
 
 function speakCurrentWord() {
-  if (!("speechSynthesis" in window) || !words[cardIndex]) {
+  if (!words[cardIndex] || !speakWordPronunciation(words[cardIndex].word)) {
     document.querySelector("#card-hint").textContent = "這個瀏覽器暫時不能播放發音，試著自己念念看！";
-    return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(words[cardIndex].word);
-  utterance.lang = "en-US";
-  window.speechSynthesis.speak(utterance);
 }
 
 learnTab.addEventListener("click", () => showMode("learn"));
