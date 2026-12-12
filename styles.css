@@ -403,12 +403,12 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   cursor: pointer;
 }
 .answer-letter {
-  width: 58px;
-  min-width: 58px;
-  height: 58px;
-  min-height: 58px;
-  flex: 0 0 58px;
-  font-size: 1.8rem;
+  width: 52px;
+  min-width: 52px;
+  height: 52px;
+  min-height: 52px;
+  flex: 0 0 52px;
+  font-size: 1.55rem;
   border-color: #9ab0dc;
   background: #edf2ff;
 }
@@ -452,8 +452,8 @@ footer { padding: 20px 0 0; color: #68758a; text-align: center; font-size: 1rem;
   .monster-emoji { font-size: 2.7rem; }
   .battle-target { flex-basis: 145px; }
   .letter-tile { width: 56px; min-height: 56px; }
-  .answer-letter { width: 56px; min-width: 56px; height: 56px; min-height: 56px; flex-basis: 56px; }
-  .answer-word-group { gap: 4px; }
+  .answer-letter { width: 42px; min-width: 42px; height: 42px; min-height: 42px; flex-basis: 42px; }
+  .answer-word-group { gap: 1.5px; }
   .answer-word-gap { flex-basis: 14px; }
   .prize-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mistake-item { grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 6px 8px; }
